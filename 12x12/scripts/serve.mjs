@@ -12,7 +12,6 @@ import {localDB} from '../gateway/local-db.mjs';
 import {openTurso} from '../gateway/turso-db.mjs';
 const flag=name=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:undefined;
 const root=path.resolve('dist');
-const storefront=path.resolve('preview/public');
 const remote=process.env.TURSO_DATABASE_URL||process.env.TURSO_AUTH_TOKEN;
 const DB=remote?await openTurso(process.env.TURSO_DATABASE_URL,process.env.TURSO_AUTH_TOKEN):
  localDB(process.env.APEX_DB_PATH||'.cashier/accounts.sqlite');
@@ -22,7 +21,7 @@ const port=Number(flag('--port')||process.env.PORT||3000);
 async function publicFile(name){
  const candidates=name.endsWith('.png')?[name,name+'.webp']:[name];
  for(const candidate of candidates){
-  try{return {name:candidate,data:await readFile(path.join(storefront,candidate))};}
+  try{return {name:candidate,data:await readFile(path.join(root,candidate))};}
   catch(error){if(!['ENOENT','ENOTDIR','EISDIR'].includes(error.code))throw error;}
  }
  return null;

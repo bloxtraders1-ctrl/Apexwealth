@@ -1,0 +1,87 @@
+.topline .logo img, .footer .logo img, img[src="/assets/storefront-brand.svg"] {
+  object-fit: contain;
+  object-position: left center;
+}
+
+.public-resource-heading {
+  margin-bottom: clamp(20px, 3vw, 36px);
+}
+
+.public-resource-heading .s-description {
+  max-width: 60ch;
+}
+
+.public-resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 16px;
+}
+
+.public-resource-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid #383a30;
+  border-radius: 20px;
+  background: #1c1c1b;
+}
+
+.public-resource-card h3 {
+  margin: 0;
+  font-size: clamp(22px, 2.1vw, 30px);
+  line-height: 1.1;
+}
+
+.public-resource-card p {
+  color: #c7c8bf;
+  flex: 1;
+  margin: 0;
+}
+
+.public-resource-card > a {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.home-front-partners-slider .image {
+  width: min(88px, 100%);
+  height: 36px;
+  object-fit: contain;
+}
+
+#modalVideo iframe {
+  background: #141414;
+}
+
+.page--front :focus-visible {
+  outline: 2px solid #c5ed47;
+  outline-offset: 4px;
+}
+
+.public-skip-link {
+  position: fixed;
+  z-index: 2000;
+  inset: 12px auto auto 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #c5ed47;
+  color: #111110;
+  transform: translateY(calc(-100% - 20px));
+}
+
+.public-skip-link:focus { transform: none; }
+
+h1:is(.home-front-title, .agents-front-title, .strategy-front-info-title) {
+  margin: 0;
+}
+
+.front-product-feature__descr,
+.footer-copy,
+.footer-bottom-link {
+  color: #c4c5bd;
+  opacity: 1;
+}
+
+.footer-bottom-link:hover { color: #c5ed47; }

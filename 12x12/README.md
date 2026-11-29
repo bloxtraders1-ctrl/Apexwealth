@@ -19,7 +19,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000 to see the updated storefront. The previous 12x12 homepage remains at `/index.html` for existing wallet and referral links. To test without using your normal database, run `node preview/server.mjs` and open http://127.0.0.1:4191.
+Open http://localhost:3000 to see the 12x12 storefront. `dist/index.html` is the storefront page used by the Vercel build. Existing wallet and referral links can still reach the earlier entry screen at `/legacy-home.html`. To test with a temporary database, run `node preview/server.mjs` and open http://127.0.0.1:4191.
 
 ### Host on Render
 

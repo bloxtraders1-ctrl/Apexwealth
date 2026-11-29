@@ -62,9 +62,9 @@ async function run() {
       }
 
       await page.locator('.video-modal-btn').first().click();
-      const modal = page.getByRole('dialog', { name: 'Video' });
+      const modal = page.getByRole('dialog', { name: 'How it works' });
       await visible(modal);
-      await page.waitForFunction(() => document.querySelector('#video')?.hasAttribute('src'));
+      await page.waitForFunction(() => document.querySelector('#video')?.getAttribute('src') === '/how-it-works');
       await page.keyboard.press('Escape');
       await hidden(modal);
       assert.equal(await page.locator('#video').getAttribute('src'), null);

@@ -1,0 +1,758 @@
+[
+  {
+    "path": "/en/about-us/",
+    "title": "12x12 - About Us"
+  },
+  {
+    "path": "/en/agent-program/",
+    "title": "12x12 - Agent Program"
+  },
+  {
+    "path": "/en/aml-cft-policy/",
+    "title": "12x12 - AML/CFT Policy"
+  },
+  {
+    "path": "/en/basic-trading/",
+    "title": "12x12 - Basic Trading"
+  },
+  {
+    "path": "/en/bounty/",
+    "title": "12x12 ÃÂ· Referral rewards"
+  },
+  {
+    "path": "/en/careers/",
+    "title": "12x12 ÃÂ· About 12x12"
+  },
+  {
+    "path": "/en/contact-us/",
+    "title": "12x12 ÃÂ· Contact 12x12"
+  },
+  {
+    "path": "/en/cookies-policy/",
+    "title": "12x12 - Cookies Policy"
+  },
+  {
+    "path": "/en/documents/",
+    "title": "12x12 ÃÂ· 12x12 disclosures"
+  },
+  {
+    "path": "/en/events/",
+    "title": "12x12 ÃÂ· 12x12 events"
+  },
+  {
+    "path": "/en/global-trading/",
+    "title": "12x12 - Global Trading"
+  },
+  {
+    "path": "/en/help/agent-program/how-bonus-codes-work/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/how-rewards-are-calculated/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/how-to-add-a-custom-promo-code/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/how-to-earn-agent-level-upgrade-bonuses/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/how-to-invite-a-partner/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/how-to-participate-in-the-agent-program/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/how-to-participate-in-the-office-program/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/how-to-set-up-cashback/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/how-to-track-partner-rewards/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/how-total-structural-volume-is-calculated/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/upgrade-your-partner-level/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/where-to-download-promotional-materials/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/where-to-find-your-upline-s-uid/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/where-to-view-the-list-of-partners/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/agent-program/why-a-partner-might-not-be-displayed-in-your-structure/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/deposits-and-withdrawals/how-to-deposit/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/deposits-and-withdrawals/how-to-save-a-crypto-address/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/deposits-and-withdrawals/how-to-track-your-transaction-history/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/deposits-and-withdrawals/how-to-withdraw/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/deposits-and-withdrawals/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/deposits-and-withdrawals/when-does-currency-conversion-occur/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/deposits-and-withdrawals/when-will-my-withdrawal-request-be-completed/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/deposits-and-withdrawals/withdrawal-limits/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/getting-started/how-to-change-your-name-email-or-mobile-number/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/getting-started/how-to-link-a-social-account/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/getting-started/how-to-log-in/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/getting-started/how-to-restore-access/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/getting-started/how-to-sign-up/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/getting-started/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/getting-started/where-to-find-your-uid/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/security/how-to-change-your-login-password/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/security/how-to-enable-a-payment-password/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/security/how-to-enable-two-factor-authentication/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/security/how-to-manage-your-sessions/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/security/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/trading-strategies/do-you-charge-any-fees/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/trading-strategies/how-does-bonus-trading-work/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/trading-strategies/how-to-open-a-contract/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/trading-strategies/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/trading-strategies/what-is-the-minimum-investment-amount/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/help/trading-strategies/when-will-i-receive-my-profit/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/en/",
+    "title": "12x12 - Home"
+  },
+  {
+    "path": "/en/news/bounty-program/",
+    "title": "12x12 ÃÂ· 12x12 updates"
+  },
+  {
+    "path": "/en/news/chinese-language-support/",
+    "title": "12x12 ÃÂ· 12x12 updates"
+  },
+  {
+    "path": "/en/news/french-language-support/",
+    "title": "12x12 ÃÂ· 12x12 updates"
+  },
+  {
+    "path": "/en/news/",
+    "title": "12x12 ÃÂ· 12x12 updates"
+  },
+  {
+    "path": "/en/news/worldwide-platform-launch/",
+    "title": "12x12 ÃÂ· 12x12 updates"
+  },
+  {
+    "path": "/en/privacy-policy/",
+    "title": "12x12 - Privacy Policy"
+  },
+  {
+    "path": "/en/risk-warning/",
+    "title": "12x12 - Risk Disclosure"
+  },
+  {
+    "path": "/en/terms-of-service/",
+    "title": "12x12 - Terms of Service"
+  },
+  {
+    "path": "/fr/about-us/",
+    "title": "12x12 - About Us"
+  },
+  {
+    "path": "/fr/agent-program/",
+    "title": "12x12 - Agent Program"
+  },
+  {
+    "path": "/fr/aml-cft-policy/",
+    "title": "12x12 - AML/CFT Policy"
+  },
+  {
+    "path": "/fr/basic-trading/",
+    "title": "12x12 - Basic Trading"
+  },
+  {
+    "path": "/fr/bounty/",
+    "title": "12x12 ÃÂ· RÃÂ©compenses de parrainage"
+  },
+  {
+    "path": "/fr/careers/",
+    "title": "12x12 ÃÂ· ÃÂ propos de 12x12"
+  },
+  {
+    "path": "/fr/contact-us/",
+    "title": "12x12 ÃÂ· Contacter 12x12"
+  },
+  {
+    "path": "/fr/cookies-policy/",
+    "title": "12x12 - Cookies Policy"
+  },
+  {
+    "path": "/fr/documents/",
+    "title": "12x12 ÃÂ· Informations 12x12"
+  },
+  {
+    "path": "/fr/events/",
+    "title": "12x12 ÃÂ· ÃÂvÃÂ©nements 12x12"
+  },
+  {
+    "path": "/fr/global-trading/",
+    "title": "12x12 - Global Trading"
+  },
+  {
+    "path": "/fr/help/agent-program/how-bonus-codes-work/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/how-rewards-are-calculated/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/how-to-add-a-custom-promo-code/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/how-to-earn-agent-level-upgrade-bonuses/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/how-to-invite-a-partner/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/how-to-participate-in-the-agent-program/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/how-to-participate-in-the-office-program/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/how-to-set-up-cashback/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/how-to-track-partner-rewards/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/how-total-structural-volume-is-calculated/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/upgrade-your-partner-level/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/where-to-download-promotional-materials/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/where-to-find-your-upline-s-uid/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/where-to-view-the-list-of-partners/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/agent-program/why-a-partner-might-not-be-displayed-in-your-structure/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/deposits-and-withdrawals/how-to-deposit/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/deposits-and-withdrawals/how-to-save-a-crypto-address/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/deposits-and-withdrawals/how-to-track-your-transaction-history/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/deposits-and-withdrawals/how-to-withdraw/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/deposits-and-withdrawals/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/deposits-and-withdrawals/when-does-currency-conversion-occur/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/deposits-and-withdrawals/when-will-my-withdrawal-request-be-completed/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/deposits-and-withdrawals/withdrawal-limits/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/getting-started/how-to-change-your-name-email-or-mobile-number/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/getting-started/how-to-link-a-social-account/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/getting-started/how-to-log-in/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/getting-started/how-to-restore-access/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/getting-started/how-to-sign-up/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/getting-started/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/getting-started/where-to-find-your-uid/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/security/how-to-change-your-login-password/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/security/how-to-enable-a-payment-password/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/security/how-to-enable-two-factor-authentication/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/security/how-to-manage-your-sessions/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/security/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/trading-strategies/do-you-charge-any-fees/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/trading-strategies/how-does-bonus-trading-work/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/trading-strategies/how-to-open-a-contract/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/trading-strategies/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/trading-strategies/what-is-the-minimum-investment-amount/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/help/trading-strategies/when-will-i-receive-my-profit/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/fr/",
+    "title": "12x12 - Home"
+  },
+  {
+    "path": "/fr/news/bounty-program/",
+    "title": "12x12 ÃÂ· ActualitÃÂ©s 12x12"
+  },
+  {
+    "path": "/fr/news/chinese-language-support/",
+    "title": "12x12 ÃÂ· ActualitÃÂ©s 12x12"
+  },
+  {
+    "path": "/fr/news/french-language-support/",
+    "title": "12x12 ÃÂ· ActualitÃÂ©s 12x12"
+  },
+  {
+    "path": "/fr/news/",
+    "title": "12x12 ÃÂ· ActualitÃÂ©s 12x12"
+  },
+  {
+    "path": "/fr/news/worldwide-platform-launch/",
+    "title": "12x12 ÃÂ· ActualitÃÂ©s 12x12"
+  },
+  {
+    "path": "/fr/privacy-policy/",
+    "title": "12x12 - Privacy Policy"
+  },
+  {
+    "path": "/fr/risk-warning/",
+    "title": "12x12 - Risk Disclosure"
+  },
+  {
+    "path": "/fr/terms-of-service/",
+    "title": "12x12 - Terms of Service"
+  },
+  {
+    "path": "/zh/about-us/",
+    "title": "12x12 - About Us"
+  },
+  {
+    "path": "/zh/agent-program/",
+    "title": "12x12 - Agent Program"
+  },
+  {
+    "path": "/zh/aml-cft-policy/",
+    "title": "12x12 - AML/CFT Policy"
+  },
+  {
+    "path": "/zh/basic-trading/",
+    "title": "12x12 - Basic Trading"
+  },
+  {
+    "path": "/zh/bounty/",
+    "title": "12x12 ÃÂ· Ã¦ÂÂ¨Ã¨ÂÂÃ¥Â¥ÂÃ¥ÂÂ±"
+  },
+  {
+    "path": "/zh/careers/",
+    "title": "12x12 ÃÂ· Ã¥ÂÂ³Ã¤ÂºÂ 12x12"
+  },
+  {
+    "path": "/zh/contact-us/",
+    "title": "12x12 ÃÂ· Ã¨ÂÂÃ§Â³Â» 12x12"
+  },
+  {
+    "path": "/zh/cookies-policy/",
+    "title": "12x12 - Cookies Policy"
+  },
+  {
+    "path": "/zh/documents/",
+    "title": "12x12 ÃÂ· 12x12 Ã¦ÂÂÃ¥ÂÂ¡Ã¦ÂÂ«Ã©ÂÂ²"
+  },
+  {
+    "path": "/zh/events/",
+    "title": "12x12 ÃÂ· 12x12 Ã¦Â´Â»Ã¥ÂÂ¨"
+  },
+  {
+    "path": "/zh/global-trading/",
+    "title": "12x12 - Global Trading"
+  },
+  {
+    "path": "/zh/help/agent-program/how-bonus-codes-work/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/how-rewards-are-calculated/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/how-to-add-a-custom-promo-code/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/how-to-earn-agent-level-upgrade-bonuses/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/how-to-invite-a-partner/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/how-to-participate-in-the-agent-program/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/how-to-participate-in-the-office-program/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/how-to-set-up-cashback/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/how-to-track-partner-rewards/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/how-total-structural-volume-is-calculated/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/upgrade-your-partner-level/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/where-to-download-promotional-materials/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/where-to-find-your-upline-s-uid/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/where-to-view-the-list-of-partners/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/agent-program/why-a-partner-might-not-be-displayed-in-your-structure/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/deposits-and-withdrawals/how-to-deposit/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/deposits-and-withdrawals/how-to-save-a-crypto-address/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/deposits-and-withdrawals/how-to-track-your-transaction-history/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/deposits-and-withdrawals/how-to-withdraw/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/deposits-and-withdrawals/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/deposits-and-withdrawals/when-does-currency-conversion-occur/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/deposits-and-withdrawals/when-will-my-withdrawal-request-be-completed/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/deposits-and-withdrawals/withdrawal-limits/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/getting-started/how-to-change-your-name-email-or-mobile-number/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/getting-started/how-to-link-a-social-account/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/getting-started/how-to-log-in/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/getting-started/how-to-restore-access/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/getting-started/how-to-sign-up/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/getting-started/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/getting-started/where-to-find-your-uid/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/security/how-to-change-your-login-password/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/security/how-to-enable-a-payment-password/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/security/how-to-enable-two-factor-authentication/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/security/how-to-manage-your-sessions/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/security/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/trading-strategies/do-you-charge-any-fees/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/trading-strategies/how-does-bonus-trading-work/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/trading-strategies/how-to-open-a-contract/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/trading-strategies/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/trading-strategies/what-is-the-minimum-investment-amount/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/help/trading-strategies/when-will-i-receive-my-profit/",
+    "title": "12x12 - Help center"
+  },
+  {
+    "path": "/zh/",
+    "title": "12x12 - Home"
+  },
+  {
+    "path": "/zh/news/bounty-program/",
+    "title": "12x12 ÃÂ· 12x12 Ã¥ÂÂ¬Ã¥ÂÂ"
+  },
+  {
+    "path": "/zh/news/chinese-language-support/",
+    "title": "12x12 ÃÂ· 12x12 Ã¥ÂÂ¬Ã¥ÂÂ"
+  },
+  {
+    "path": "/zh/news/french-language-support/",
+    "title": "12x12 ÃÂ· 12x12 Ã¥ÂÂ¬Ã¥ÂÂ"
+  },
+  {
+    "path": "/zh/news/",
+    "title": "12x12 ÃÂ· 12x12 Ã¥ÂÂ¬Ã¥ÂÂ"
+  },
+  {
+    "path": "/zh/news/worldwide-platform-launch/",
+    "title": "12x12 ÃÂ· 12x12 Ã¥ÂÂ¬Ã¥ÂÂ"
+  },
+  {
+    "path": "/zh/privacy-policy/",
+    "title": "12x12 - Privacy Policy"
+  },
+  {
+    "path": "/zh/risk-warning/",
+    "title": "12x12 - Risk Disclosure"
+  },
+  {
+    "path": "/zh/terms-of-service/",
+    "title": "12x12 - Terms of Service"
+  }
+]

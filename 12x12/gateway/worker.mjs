@@ -21,10 +21,8 @@ export default {async fetch(req,env){
  if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405});
  const redirect=walletRedirect(url)||storefrontRedirect(url);
  if(redirect)return new Response(null,{status:302,headers:{Location:redirect,'Cache-Control':'no-store'}});
- const publicName=storefrontPath(url);
- const optimized=publicName?.endsWith('.png')?'storefront:'+publicName+'.webp':null;
- let name=publicName?'storefront:'+publicName:assetPath(path);
- if(!Object.hasOwn(files,name))name=optimized&&Object.hasOwn(files,optimized)?optimized:assetPath(path);
+ let name=storefrontPath(url)||assetPath(path);
+ if(!Object.hasOwn(files,name)&&name.endsWith('.png'))name+='.webp';
  if(!Object.hasOwn(files,name))return new Response('Page not found',{status:404});
  let body=null;
  if(req.method!=='HEAD'){

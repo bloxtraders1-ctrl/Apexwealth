@@ -1,0 +1,305 @@
+@font-face {
+  font-family: 'Inter Tight';
+  src: url('/assets/poly/fonts/InterTight-Regular.woff2') format('woff2');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter Tight';
+  src: url('/assets/poly/fonts/InterTight-SemiBold.woff2') format('woff2');
+  font-weight: 600 700;
+  font-display: swap;
+}
+
+:root {
+  --canvas: #111110;
+  --surface: #1b1b1a;
+  --inset: #141413;
+  --raised: #262625;
+  --line: #3c3d36;
+  --ink: #f6f6f2;
+  --muted: #c4c5bd;
+  --accent: #c5ed47;
+  --deep-accent: #2a3218;
+  --danger: #ffb6a6;
+  --bg: var(--canvas);
+  --panel: var(--surface);
+  --border: var(--line);
+  --lime: var(--accent);
+  --text: var(--ink);
+  --soft: var(--muted);
+  --display: 'Inter Tight', system-ui, sans-serif;
+  --panel-radius: 22px;
+  --control-radius: 12px;
+  --gutter: clamp(16px, 5vw, 72px);
+  font-family: var(--display);
+}
+
+body { accent-color: var(--accent); }
+
+.top {
+  position: relative;
+  z-index: 10;
+  background: #151515;
+  border-color: #2a2b25;
+}
+
+.top-inner {
+  min-height: 74px;
+  gap: clamp(12px, 3vw, 48px);
+}
+
+.top .brand, .top .account-nav > .plain, .top nav :is(a, button) {
+  color: var(--ink);
+  font-family: var(--display);
+}
+
+.top .brand { font-weight: 700; }
+
+.top nav :is(a, button) {
+  color: var(--muted);
+  padding-inline: 8px;
+}
+
+.top nav a:is(:hover, .active, [aria-current='page']) {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.top .account-nav { margin-inline-start: auto; }
+
+.primary, .muted-button, .top .account-nav > .plain,
+.top .wallet-trigger, .top .profile-trigger, .top .connect {
+  min-height: 44px;
+  border-radius: 100vmax;
+}
+
+:is(.primary, .top .account-nav > .primary),
+:is(.wallet-dialog, .manual-tabs, .admin-filters) [aria-pressed='true'] {
+  color: #10120a;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.primary:not(:disabled):hover {
+  background: #d8f684;
+  box-shadow: none;
+}
+
+.top .account-nav > .plain {
+  padding-inline: 14px;
+  background: var(--raised);
+}
+
+.top .profile-trigger { min-width: 44px; }
+.top .wallet-trigger .wallet-symbol { background: var(--accent); color: #161914; }
+
+:is(.new-page .page-heading, .new-page .page-banner, .cashier-intro) h1 {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(2.2rem, 5.3vw, 4.15rem);
+  font-weight: 700;
+  letter-spacing: -.038em;
+  line-height: 1.02;
+}
+
+.new-page .page-heading {
+  padding-block: clamp(30px, 5vw, 72px) 26px;
+}
+
+.new-page .page-banner, .cashier-intro {
+  background: radial-gradient(ellipse at 82% 125%, #303918 0%, transparent 62%), var(--surface);
+  border: 1px solid var(--line);
+}
+
+.new-page .page-banner { margin-block-end: 20px; }
+
+:is(.panel, .profile-history, .manual-summary, .manual-view > section, .manual-view > div, .auth-panel) {
+  border-color: var(--line);
+  border-radius: var(--panel-radius);
+}
+
+:is(.plan-calculator, .tier-card, .auth-panel, .profile-history, .manual-summary) {
+  box-shadow: none;
+}
+
+:is(input.field, select.field, textarea.field, .amount-box) {
+  color: var(--ink);
+  background: var(--inset);
+  border-color: #56594f;
+}
+
+:is(input, select, textarea, button, a, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.wallet-summary, .wallet-details, .profile-next-credit {
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-metrics .profile-next-credit {
+  background: var(--deep-accent);
+  border-color: #6b7d33;
+}
+
+.profile-metrics .profile-next-credit strong { color: var(--accent); }
+
+dialog, dialog.wallet-dialog, dialog.support-dialog {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+  border-radius: 24px;
+}
+
+dialog::backdrop { background: rgb(12 12 10 / 77%); }
+.wallet-dialog .wallet-tabs, .wallet-dialog .wallet-details,
+.wallet-dialog .manual-view > section, .wallet-dialog .wallet-footer {
+  background: var(--inset);
+  border-color: var(--line);
+}
+
+.wallet-dialog .wallet-tabs button { border-radius: 100vmax; }
+.wallet-dialog .wallet-footer { color: var(--muted); }
+
+:is(.feedback, .wallet-feedback, .note, .cashier-state, .page-eyebrow) { color: var(--muted); }
+:is(.feedback, .wallet-feedback)[data-tone='error'] { color: var(--danger); }
+:is(.feedback, .wallet-feedback)[data-tone='success'] { color: var(--accent); }
+
+.ledger-hero {
+  background: linear-gradient(rgb(15 15 14 / 32%),rgb(15 15 14 / 88%)), url('/assets/poly/images/front/home/home-front-bg.png.webp') center / cover, #242918;
+  border-color: var(--line);
+  border-radius: 24px;
+}
+
+.ledger-intro { grid-template-columns: 1fr; gap: 12px; }
+.ledger-intro h1 { font-family: var(--display); font-weight: 700; }
+.ledger-lede p { max-width: 56ch; }
+.referral-hero, .feature-banner { background: var(--surface); }
+.storefront-menu-toggle { display: none; }
+
+@media (max-width: 760px) {
+  .top-inner.storefront-has-menu {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    min-height: 68px;
+    gap: 8px;
+  }
+
+  .top-inner.storefront-has-menu > .brand {
+    grid-column: 1;
+    grid-row: 1;
+    gap: 5px;
+  }
+
+  .top-inner.storefront-has-menu > :is(.account-nav, .connect, .deposit-nav) {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    gap: 6px;
+  }
+
+  .storefront-menu-toggle {
+    display: grid;
+    place-items: center;
+    grid-column: 3;
+    grid-row: 1;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--raised);
+    color: var(--ink);
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .top-inner.storefront-has-menu > nav {
+    display: none;
+    position: absolute;
+    inset: calc(100% + 8px) 0 auto;
+    height: auto;
+    padding: 10px;
+    overflow: visible;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: 0 16px 32px rgb(0 0 0 / 32%);
+  }
+
+  .top-inner.storefront-has-menu > nav[data-expanded] {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 4px;
+  }
+
+  .top-inner.storefront-has-menu > nav a {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 8px;
+  }
+
+  .top-inner.storefront-has-menu > nav a[aria-current='page'] {
+    background: var(--deep-accent);
+  }
+
+  .top .wallet-trigger, .top .account-nav > :is(.plain, .primary) { padding-inline: 10px; }
+  .top .brand img { margin-inline-end: 0; }
+  .top .brand { font-size: 1.15rem; }
+  dialog, dialog.wallet-dialog, dialog.support-dialog { border-radius: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storefront-menu-toggle { transition: none; }
+}
+
+.ledger-intro h1 span, .account-art h2 span { color: var(--accent); }
+
+.storefront-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .88fr);
+  gap: clamp(24px, 5vw, 76px);
+  align-items: start;
+  padding-block-start: clamp(22px, 5vw, 64px);
+}
+
+.storefront-auth .account-art {
+  min-height: clamp(26rem, 55vw, 42rem);
+  padding: clamp(24px, 5vw, 68px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: linear-gradient(#10100fd9 45%, #10100f40),
+    url('/assets/poly/images/front/home/home-front-bg.png.webp') center bottom / cover, var(--inset);
+}
+
+.account-art h2 {
+  margin-block-start: 44px;
+  max-width: 14ch;
+  font-size: clamp(2.5rem, 4.5vw, 4.75rem);
+  letter-spacing: -.048em;
+  line-height: 1.02;
+}
+
+.account-art p {
+  max-width: 38ch;
+  margin-block: 18px 26px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.storefront-auth .account-form-column {
+  min-width: 0;
+  align-self: center;
+}
+
+.storefront-auth .page-heading { padding-top: 0; }
+.storefront-auth .account-form-column .auth-panel { max-width: none; }
+.storefront-auth #auth-form > .primary { width: 100%; }
+dialog.wallet-dialog::backdrop { background: rgb(11 11 10 / 76%); }
+
+@media (max-width: 760px) {
+  .storefront-auth { display: block; }
+  .storefront-auth .account-art { display: none; }
+}

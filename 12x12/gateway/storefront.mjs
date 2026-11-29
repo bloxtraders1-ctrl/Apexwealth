@@ -1,5 +1,6 @@
 export const localePrefix = '/(?:en|fr|zh)';
-export const storefrontHome = '/en/index.html';
+export const storefrontHome = '/index.html';
+export const legacyHome = '/legacy-home.html';
 export const legacyHomeQueries = ['wallet', 'r', 'ref'];
 export const localeAccountPages = {
   login: '/login',
@@ -19,7 +20,7 @@ export function storefrontRedirect(url) {
 }
 
 export function storefrontPath(url, pathname = url.pathname) {
-  if (pathname === '/' && !legacyHomeQueries.some(key => url.searchParams.has(key))) return storefrontHome;
+  if (pathname === '/') return legacyHomeQueries.some(key => url.searchParams.has(key)) ? legacyHome : storefrontHome;
   if (localePage.test(pathname) || pathname === '/preview-report' || pathname === '/preview-report/') {
     return pathname.replace(/\/$/, '') + '/index.html';
   }

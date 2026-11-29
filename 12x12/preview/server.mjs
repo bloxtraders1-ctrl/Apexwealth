@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const port = process.env.PREVIEW_PORT || '4191';
-const tempDatabase = process.env.PREVIEW_DB_PATH ? null : await mkdtemp(join(tmpdir(), '12x12-polytech-preview-'));
+const tempDatabase = process.env.PREVIEW_DB_PATH ? null : await mkdtemp(join(tmpdir(), '12x12-storefront-preview-'));
 const database = tempDatabase ? join(tempDatabase, 'accounts.sqlite') : resolve(process.env.PREVIEW_DB_PATH);
 const server = spawn(process.execPath, ['scripts/serve.mjs', '--host', '127.0.0.1', '--port', port], {
   cwd: root,
