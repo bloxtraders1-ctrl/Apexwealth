@@ -41,6 +41,14 @@ The hosted Worker stores 12x12 email/password accounts in D1. Self-hosting uses 
 
 To build the Vercel artifact locally in PowerShell, set `$env:APEX_API_ORIGIN = "https://your-backend.example"` and run `npm ci`, `npm test`, and `npm run build:vercel`. The artifact is written to `.vercel/output`.
 
+### Google sign-in
+
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the service that handles `/api/*`. With a static Vercel frontend, this is the backend at `APEX_API_ORIGIN`. Keep `PUBLIC_ORIGIN` set to the exact public origin visitors use.
+
+Register that origin followed by `/api/auth/google/callback` as an authorized redirect URI on your Google OAuth web client. If you already use `/api/google/callback` or `/api/auth/callback/google`, set `GOOGLE_REDIRECT_URI` to that existing same-origin URI. The app also accepts the `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` pair or the `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` pair.
+
+SQLite and Turso apply migration `0020_google_login.sql` at startup. For a Worker using D1, apply it with your backend's normal database migration workflow. To connect an existing 12x12 account, log in with its password and select **Connect Google** in Profile. Google uses the existing account ID once linked.
+
 ## Maintain existing Base vault receipts
 
 1. Open /operator.html using the operator's own Base wallet. Deploy a vault or attach an existing compatible vault. The operator pays Base gas in ETH.

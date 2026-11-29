@@ -1,119 +1,138 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,sign} from 'node:crypto';
-import {authenticate} from '../gateway/auth.mjs';
-import {localDB} from '../gateway/local-db.mjs';
+import { authenticate } from '../gateway/auth.mjs';
+import { localDB } from '../gateway/local-db.mjs';
 
-const base='https://12x12.example',password='a-fixture-password';
-const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
-const key={...publicKey.export({format:'jwk'}),kid:'fixture',use:'sig'};
-const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
-const cookies=response=>response.headers.getSetCookie().map(value=>value.split(';')[0]);
-function fixture(t){
- const DB=localDB(':memory:');
- const env={DB,GOOGLE_CLIENT_ID:'test-client',GOOGLE_CLIENT_SECRET:'test-secret',GOOGLE_REDIRECT_URI:base+'/api/google/callback'};
- let identity={};
- let nonce;
- t.mock.method(globalThis,'fetch',async(url,init)=>{
-  if(url.endsWith('/certs'))return Response.json({keys:[key]});
-  assert.equal(url,'https://oauth2.googleapis.com/token');
-  assert.equal(init.body.get('client_secret'),env.GOOGLE_CLIENT_SECRET);
-  assert.equal(init.body.get('redirect_uri'),env.GOOGLE_REDIRECT_URI);
-  assert.match(init.body.get('code_verifier'),/^[0-9a-f]{64}$/);
-  const now=Math.floor(Date.now()/1000);
-  const body=encode({alg:'RS256',kid:key.kid})+'.'+encode({
-   iss:'https://accounts.google.com',aud:env.GOOGLE_CLIENT_ID,iat:now,exp:now+60,
-   sub:'google-fixture',email:'google@example.net',email_verified:true,nonce,...identity
-  });
-  const signature=sign('RSA-SHA256',Buffer.from(body),privateKey).toString('base64url');
-  return Response.json({id_token:body+'.'+signature});
- });
- const call=(route,body,cookie='',origin=base)=>authenticate(new Request(base+'/api/'+route,{
-  method:body?'POST':'GET',headers:{cookie,origin,'content-type':'application/json'},body:body?JSON.stringify(body):undefined
- }),env,null,'selfhost','fixture');
- const open=async(body={intent:'login'},cookie)=>{
-  const response=await call('google/start',body,cookie);
-  assert.equal(response.status,200);
-  const [stateCookie]=cookies(response);
-  const auth=new URL((await response.json()).url);
-  assert.equal(auth.origin,'https://accounts.google.com');
-  assert.equal(auth.searchParams.get('code_challenge_method'),'S256');
-  nonce=auth.searchParams.get('nonce');
-  const suffix='&state='+auth.searchParams.get('state');
-  return {finish:(session=cookie,code='code=fixture')=>call('google/callback?'+code+suffix,null,
-   [stateCookie,session].filter(Boolean).join('; ')),suffix,stateCookie};
- };
- return {DB,env,call,open,claims:value=>identity=value};
+const origin = 'https://fixture.example';
+const password = 'Local-only-fixture-password';
+
+function setup() {
+  const DB = localDB(':memory:');
+  const env = { DB, GOOGLE_CLIENT_ID: 'fixture-client.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'fixture-secret' };
+  const query = (sql, ...args) => DB.prepare(sql).bind(...args);
+  const call = (path, { cookie, data } = {}) => authenticate(new Request(origin + '/api/' + path, {
+    method: data ? 'POST' : 'GET',
+    headers: { origin, ...(cookie && { cookie }), ...(data && { 'content-type': 'application/json' }) },
+    body: data ? JSON.stringify(data) : undefined,
+  }), env, null, 'selfhost', 'fixture-ip');
+  const firstCookie = response => response.headers.getSetCookie()[0].split(';')[0];
+  const start = async (queryString = '', session) => {
+    const response = await call('auth/google?' + queryString, { cookie: session });
+    assert.equal(response.status, 303);
+    const authorization = new URL(response.headers.get('Location'));
+    assert.equal(authorization.origin, 'https://accounts.google.com');
+    const state = authorization.searchParams.get('state');
+    assert.ok(state && authorization.searchParams.get('code_challenge'));
+    assert.equal(authorization.searchParams.get('code_challenge_method'), 'S256');
+    assert.match(response.headers.get('Set-Cookie'), /HttpOnly; SameSite=Lax; Max-Age=600; Secure/);
+    return { state, cookie: [firstCookie(response), session].filter(Boolean).join('; '), authorization };
+  };
+  const finish = (attempt, cookie = attempt.cookie) => call(
+    'auth/google/callback?code=fixture-code&state=' + attempt.state, { cookie },
+  );
+  const register = async email => {
+    const response = await call('register', { data: { email, password } });
+    assert.equal(response.status, 200);
+    return firstCookie(response);
+  };
+  return { env, query, call, start, finish, register, firstCookie };
 }
 
-test('Google sign-up and returning login reuse the same 12x12 account and session format',async t=>{
- const f=fixture(t);
- assert.equal((await (await f.call('google/status')).json()).enabled,true);
- const fromLogin=await (await f.open()).finish();
- assert.match(fromLogin.headers.get('location'),/^\/login\?google=unregistered/);
- assert.equal(cookies(fromLogin).length,1);
- assert.equal(f.DB.prepare('SELECT COUNT(*) AS total FROM login_accounts').bind().first().total,0);
- const signup=await f.open({intent:'register',next:'/plan?invest=1'});
- const result=await signup.finish();
- assert.equal(result.status,303);
- assert.equal(result.headers.get('location'),'/plan?invest=1');
- const [clear,session]=cookies(result);
- assert.equal(clear,'12x12_google_state=');
- const account=(await f.call('status',null,session)).user;
- assert.match(account,/^apex-/);
- assert.equal((await f.call('login',{email:'google@example.net',password})).status,401);
- assert.deepEqual(await (await f.call('google/status',null,session)).json(),{enabled:true,linked:true});
- f.claims({email:'changed@example.net'});
- const login=await f.open({intent:'login',next:'//outside.example'},session);
- const returned=await login.finish();
- assert.equal(returned.headers.get('location'),'/');
- const newSession=cookies(returned)[1];
- assert.equal((await f.call('status',null,newSession)).user,account);
- assert.equal((await f.call('status',null,session)).user,null);
- assert.equal(f.DB.prepare('SELECT email FROM login_accounts WHERE id=?').bind(account).first().email,'google@example.net');
- assert.equal(f.DB.prepare('SELECT SUM(signups) AS total FROM analytics_signups').bind().first().total,1);
+function mockGoogle(t, profile) {
+  let calls = 0;
+  let tokenFields;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls++;
+    if (url === 'https://oauth2.googleapis.com/token') {
+      assert.equal(options.method, 'POST');
+      tokenFields = options.body;
+      return Response.json({ token_type: 'Bearer', access_token: 'fixture-access-token' });
+    }
+    assert.equal(url, 'https://openidconnect.googleapis.com/v1/userinfo');
+    assert.equal(options.headers.Authorization, 'Bearer fixture-access-token');
+    return Response.json(profile);
+  });
+  return { calls: () => calls, fields: () => tokenFields };
+}
+
+test('Google creates one verified account with referral attribution and a normal session', async t => {
+  const s = setup();
+  const sponsorSession = await s.register('sponsor@example.test');
+  const { user: sponsor } = await s.call('status', { cookie: sponsorSession });
+  s.query(`INSERT INTO receipts (id,user_id,payout,amount,referrer,receiver,factory,vault,created,stage)
+    VALUES ('fixture-receipt', ?, '0', 100000000, 'ref', 'fixture', 'factory', 'vault', 0, 'active')`, sponsor).run();
+  const google = mockGoogle(t, { sub: 'fixture-subject', email: 'Investor@example.test', email_verified: true });
+  const attempt = await s.start('source=register&next=%2Fplan&' + new URLSearchParams({ r: sponsor }));
+  const reply = await s.finish(attempt);
+  assert.equal(reply.headers.get('Location'), '/plan');
+  assert.equal(google.fields().get('redirect_uri'), origin + '/api/auth/google/callback');
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(google.fields().get('code_verifier')));
+  assert.equal(Buffer.from(hash).toString('base64url'), attempt.authorization.searchParams.get('code_challenge'));
+  assert.equal(reply.headers.getSetCookie().length, 2);
+  assert.match(reply.headers.getSetCookie()[1], /apex_google_state=;.*Max-Age=0/);
+  const { user } = await s.call('status', { cookie: s.firstCookie(reply) });
+  assert.ok(user);
+  const account = await s.query('SELECT email,referred_by FROM login_accounts WHERE id=?', user).first();
+  assert.equal(account.email, 'investor@example.test');
+  assert.equal(account.referred_by, sponsor);
+
+  const repeat = await s.finish(await s.start('source=login'));
+  assert.equal((await s.call('status', { cookie: s.firstCookie(repeat) })).user, user);
+  assert.equal(s.query('SELECT COUNT(*) AS total FROM login_accounts WHERE google_oidc_subject=?', 'fixture-subject').first().total, 1);
 });
 
-test('matching emails require explicit password-confirmed linking and preserve the account ID and wallet ownership',async t=>{
- const f=fixture(t);
- const response=await f.call('register',{email:'google@example.net',password});
- const [session]=cookies(response);
- const account=(await f.call('status',null,session)).user;
- f.DB.prepare('INSERT INTO wallet_profiles VALUES(?,?)').bind(account,'Original member').run();
- const attempt=await f.open();
- const rejected=await attempt.finish();
- assert.match(rejected.headers.get('location'),/^\/login\?google=existing/);
- assert.equal(cookies(rejected).length,1);
- assert.equal((await f.call('google/start',{intent:'link',password})).status,401);
- assert.equal((await f.call('google/start',{intent:'link',password:'wrong'},session)).status,401);
- const switched=await f.open({intent:'link',password},session);
- assert.match((await switched.finish('')).headers.get('location'),/^\/profile\?google=expired/);
- const link=await f.open({intent:'link',password},session);
- assert.equal((await link.finish()).headers.get('location'),'/profile?google=linked');
- const login=await f.open();
- const returned=await login.finish();
- assert.equal((await f.call('status',null,cookies(returned)[1])).user,account);
- assert.equal(f.DB.prepare('SELECT display_name FROM wallet_profiles WHERE user_id=?').bind(account).first().display_name,'Original member');
- assert.equal((await f.call('login',{email:'google@example.net',password})).status,200);
+test('Google callback binds the browser cookie, consumes state once, and rejects unverified email', async t => {
+  const s = setup();
+  const google = mockGoogle(t, { sub: 'fixture-subject', email: 'investor@example.test', email_verified: false });
+  const attempt = await s.start('source=register&next=https%3A%2F%2Fother.example');
+  const wrongBrowser = await s.finish(attempt, 'apex_google_state=' + '0'.repeat(64));
+  assert.equal(wrongBrowser.headers.get('Location'), '/login?google=retry');
+  assert.equal(google.calls(), 0);
+
+  const failed = await s.finish(attempt);
+  assert.equal(failed.headers.get('Location'), '/register?google=verification-failed');
+  assert.equal(google.calls(), 2);
+  const replay = await s.finish(attempt);
+  assert.equal(replay.headers.get('Location'), '/login?google=retry');
+  assert.equal(google.calls(), 2);
+  assert.equal(s.query('SELECT COUNT(*) AS total FROM login_accounts').first().total, 0);
 });
 
-test('Google callback rejects mismatched state, replay, incorrect token claims, and unverified email',async t=>{
- const f=fixture(t);
- assert.equal((await f.call('google/start',{intent:'login'},'','https://outside.example')).status,403);
- const flow=await f.open();
- const invalid=await f.call('google/callback?code=fixture&state=bad',null,flow.stateCookie);
- assert.match(invalid.headers.get('location'),/google=expired/);
- const canceled=await flow.finish('', 'error=access_denied');
- assert.match(canceled.headers.get('location'),/google=cancelled/);
- assert.match((await flow.finish()).headers.get('location'),/google=expired/);
- for(const claims of [{aud:'another-client'},{nonce:'wrong'},{exp:1},{iss:'https://outside.example'}]){
-  f.claims(claims);
-  assert.match((await (await f.open()).finish()).headers.get('location'),/google=failed/);
- }
- f.claims({email_verified:false});
- assert.match((await (await f.open()).finish()).headers.get('location'),/google=email/);
- assert.equal(f.DB.prepare('SELECT COUNT(*) AS total FROM login_accounts').bind().first().total,0);
- f.env.GOOGLE_REDIRECT_URI='https://different.example/api/google/callback';
- assert.equal((await (await f.call('google/status')).json()).enabled,false);
- assert.equal((await f.call('google/start',{intent:'login'})).status,503);
+test('existing Google email requires signing into the original 12x12 account before linking', async t => {
+  const s = setup();
+  const session = await s.register('existing@example.test');
+  const { user: original } = await s.call('status', { cookie: session });
+  const profile = { sub: 'fixture-subject', email: 'existing@example.test', email_verified: true };
+  const google = mockGoogle(t, profile);
+  assert.equal((await s.finish(await s.start())).headers.get('Location'), '/login?google=link-required');
+  assert.equal((await s.call('auth/google?source=profile')).headers.get('Location'), '/login?google=sign-in-first&next=%2Fprofile');
+
+  const attempt = await s.start('source=profile', session);
+  const before = google.calls();
+  const result = await s.finish(attempt, attempt.cookie.split('; ')[0]);
+  assert.equal(result.headers.get('Location'), '/profile?google=sign-in-first');
+  assert.equal(google.calls(), before);
+
+  profile.email = 'different@example.test';
+  assert.equal((await s.finish(await s.start('source=profile', session))).headers.get('Location'), '/profile?google=wrong-email');
+  profile.email = 'existing@example.test';
+  const linked = await s.finish(await s.start('source=profile', session));
+  assert.equal(linked.headers.get('Location'), '/profile?google=connected');
+  const login = await s.finish(await s.start());
+  assert.equal((await s.call('status', { cookie: s.firstCookie(login) })).user, original);
+  assert.equal(s.query('SELECT COUNT(*) AS total FROM login_accounts').first().total, 1);
+  const passwordLogin = await s.call('login', { data: { email: profile.email, password } });
+  assert.equal(passwordLogin.status, 200);
+});
+
+test('Google accepts an existing same-origin callback alias and shows a fallback when unavailable', async () => {
+  const s = setup();
+  s.env.GOOGLE_REDIRECT_URI = origin + '/api/auth/callback/google';
+  const { authorization } = await s.start();
+  assert.equal(authorization.searchParams.get('redirect_uri'), s.env.GOOGLE_REDIRECT_URI);
+  s.env.GOOGLE_REDIRECT_URI = 'https://other.example/api/auth/callback/google';
+  assert.equal((await s.call('auth/google?source=register')).headers.get('Location'), '/register?google=unavailable');
+  delete s.env.GOOGLE_REDIRECT_URI;
+  delete s.env.GOOGLE_CLIENT_SECRET;
+  assert.equal((await s.call('auth/google?source=register')).headers.get('Location'), '/register?google=unavailable');
 });

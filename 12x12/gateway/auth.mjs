@@ -1,30 +1,28 @@
+import { authCookie, clearLoginSession, createLoginSession, digest, randomToken as random, sessionAccount, sessionToken } from './auth-session.mjs';
+import { handleGoogleAuth, isGoogleAuthPath } from './google-auth.mjs';
 import {resolveReferrer} from './referrals.mjs';
 
 const utf8 = new TextEncoder();
 const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
-const random = length => hex(crypto.getRandomValues(new Uint8Array(length)));
-const digest = async str => hex(await crypto.subtle.digest('SHA-256',utf8.encode(str)));
-const lifetime = 7*86400;
 const reply = (data,status=200,headers={}) => Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});
-const sessionToken = req => (req.headers.get('cookie')||'').match(/(?:^|; *)apex_session=([a-z0-9]+)(?:;|$)/)?.[1];
 async function verifier(password,salt){
  const key=await crypto.subtle.importKey('raw',utf8.encode(password),'PBKDF2',false,['deriveBits']);
  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:utf8.encode(salt),hash:'SHA-512',iterations:100000},key,512));
 }
 export async function authenticate(req,env,existingUser,mode,ip){
- const path=new URL(req.url).pathname.slice(5), db=env.DB;
+ const pathname=new URL(req.url).pathname, path=pathname.slice(5), db=env.DB;
  const token=sessionToken(req), now=Math.floor(Date.now()/1000);
  const query=(sql,...args)=>db.prepare(sql).bind(...args);
- const cookie=(value,seconds)=>'apex_session='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+seconds+(new URL(req.url).protocol==='https:'?'; Secure':'');
+ if(isGoogleAuthPath(pathname))return handleGoogleAuth(req,env,query,token,now);
  if(['login','register','link-email','logout','restore-key'].includes(path)){
   if(req.method!=='POST'||req.headers.get('origin')!==new URL(req.url).origin||!req.headers.get('content-type')?.includes('application/json'))return reply({error:'Invalid account request.'},403);
   if(path==='restore-key'){
    if(mode!=='selfhost'||!existingUser)return reply({error:'A valid recovery key is required.'},403);
-   return reply({ok:true},200,{'Set-Cookie':cookie('',0)});
+   return reply({ok:true},200,{'Set-Cookie':authCookie(req,'apex_session','',0)});
   }
   if(path==='logout'){
    if(token&&token!=='off')await query('DELETE FROM login_sessions WHERE digest=?',await digest(token)).run();
-   return reply({ok:true},200,{'Set-Cookie':cookie('off',lifetime)});
+   return reply({ok:true},200,{'Set-Cookie':clearLoginSession(req)});
   }
   const raw=await req.text();
   if(raw.length>4096)return reply({error:'Request too large.'},413);
@@ -64,13 +62,9 @@ export async function authenticate(req,env,existingUser,mode,ip){
     if(!result.meta.changes)return reply({error:'Could not link that email address. It might already be in use.'},409);
    }
   }
-  const fresh=random(32);
-  await query('DELETE FROM login_sessions WHERE expires<=?',now).run();
-  if(token&&token!=='off')await query('DELETE FROM login_sessions WHERE digest=?',await digest(token)).run();
-  await query('INSERT INTO login_sessions VALUES(?,?,?)',await digest(fresh),id,now+lifetime).run();
-  return reply({ok:true},200,{'Set-Cookie':cookie(fresh,lifetime)});
+  const session=await createLoginSession(req,query,id,token,now);
+  return reply({ok:true},200,{'Set-Cookie':session});
  }
  if(!token)return {user:existingUser,mode};
- const row=token==='off'?null:await query('SELECT account_id FROM login_sessions WHERE digest=? AND expires>?',await digest(token),now).first();
- return {user:row?.account_id||null,mode:'account'};
+ return {user:await sessionAccount(query,token,now),mode:'account'};
 }

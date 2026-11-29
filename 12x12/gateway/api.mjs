@@ -2,6 +2,7 @@ import {ZeroAddress,verifyMessage,parseUnits} from 'ethers';
 import {tiers} from '../dist/tiers.js';
 import settings from '../dist/config.json' with {type:'json'};
 import {chain,check,address,same} from './chain.mjs';
+import {googleConfig} from './google-auth.mjs';
 const opaque=()=> '0x'+Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
 const plansById=new Map(tiers.map(tier=>[tier.id,tier]));
 const txPattern=/^0x[0-9a-f]{64}$/i;
@@ -24,7 +25,7 @@ export async function handleAPI(req,env,user,mode,chainOverride){
    const schedule=await env.DB.prepare('SELECT launch_at AS launchAt, unixepoch() AS now FROM platform_launch WHERE id=1').bind().first();
    return json(schedule);
   }
-  if(route==='status')return json({enabled,signedIn:!!user,mode,environment:env.accountEnvironment||mode,separatePrincipal:cfg.separatePrincipal,capOnBalance:cfg.capOnBalance});
+  if(route==='status')return json({enabled,signedIn:!!user,mode,environment:env.accountEnvironment||mode,separatePrincipal:cfg.separatePrincipal,capOnBalance:cfg.capOnBalance,googleEnabled:!!googleConfig(env,url.origin)});
   if(route==='settlement-status'&&req.method==='GET'){
    const cfgState={depositReady:false,withdrawalReady:false};
    if(!enabled)return json({...cfgState,reason:'configuration'});

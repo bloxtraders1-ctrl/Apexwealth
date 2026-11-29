@@ -1,5 +1,6 @@
 import {api,element,link,explorer,savedKey,statuses} from './cashier-api.js';
 import {cashier,cents,when,assetLabel,statusLabel,field,button,notice,bindForm,submitButton,makeDetails,transactionLink} from './manual-ui.js';
+import {showGoogleFeedback} from './google-signin.js';
 
 const accountBox=document.getElementById('profile-account');
 const section=document.getElementById('history');
@@ -54,6 +55,9 @@ async function start(){
  info.append(element('h2','Account details'),makeDetails([
   ...(account.email?[['Email',account.email]]:[]),['Account ID',account.userId]
  ]));
+ if(status.googleEnabled&&account.email)info.append(link('/api/auth/google?source=profile','Connect Google','muted-button'));
+ const googleFeedback=notice();
+ if(showGoogleFeedback(googleFeedback))info.append(googleFeedback);
  if(status.mode==='selfhost'&&savedKey()){
   const copy=button('Copy account recovery key',async()=>{
    try{await navigator.clipboard.writeText(savedKey());copy.textContent='Recovery key copied';}

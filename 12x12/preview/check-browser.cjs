@@ -24,7 +24,7 @@ async function run() {
       page.on('pageerror', error => errors.push(error.message));
       await page.route(url => url.origin !== new URL(base).origin, route => route.abort());
       await page.goto(base + '/');
-      await visible(page.locator('.video-modal-btn').first());
+      assert.equal(await page.locator('.video-modal-btn, .section-how-works').count(), 0);
       await visible(page.locator('#modalCookie'));
       await page.locator('.cookies__accept-button').click();
       await hidden(page.locator('#modalCookie'));
@@ -61,6 +61,7 @@ async function run() {
         assert.equal(await button.getAttribute('aria-expanded'), 'false');
       }
 
+      await page.goto(base + '/en/basic-trading/');
       await page.locator('.video-modal-btn').first().click();
       const modal = page.getByRole('dialog', { name: 'How it works' });
       await visible(modal);
@@ -70,6 +71,7 @@ async function run() {
       assert.equal(await page.locator('#video').getAttribute('src'), null);
       await page.waitForFunction(() => document.querySelector('.video-modal-btn') === document.activeElement);
 
+      await page.goto(base + '/');
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await page.waitForFunction(() => scrollY > innerHeight);
       await visible(page.locator('footer a[href="/en/risk-warning/"]').first());
@@ -98,6 +100,7 @@ async function run() {
     await page.route(url => url.origin !== new URL(base).origin, route => route.abort());
     await page.goto(base + '/fr/sign-up/');
     await page.waitForURL('**/register');
+    await visible(page.getByRole('link', { name: 'Continue with Google' }));
     const email = 'preview+' + Date.now() + '@example.com';
     await page.locator('#email').fill(email);
     await page.locator('#password').fill('Local-preview-account-123');

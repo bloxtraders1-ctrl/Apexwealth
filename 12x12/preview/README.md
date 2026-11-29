@@ -20,6 +20,6 @@ The downloadable package optimizes some preview artwork as WebP. The preview ser
 
 ## Scope
 
-The replica reuses the approved public HTML, styles, fonts, and artwork from the reference. The local browser script implements public navigation, cookie-banner dismissal, sliders, tabs, search, and media dialogs. Public account-entry URLs hand off to 12x12 email/password authentication. The source package has no Google sign-in integration. Reference account-only pages require authorized screenshots or design files. The public replica does not connect to third-party account services or support chat.
+The replica reuses the approved public HTML, styles, fonts, and artwork from the reference. The local browser script implements public navigation, cookie-banner dismissal, sliders, tabs, search, and media dialogs. Public account-entry URLs hand off to 12x12 email and Google authentication. Google credentials belong on the backend service as described in the [project README](../README.md). Reference account-only pages require authorized screenshots or design files.
 
 The original app, wallet, admin, referral, and payout code come from the supplied 12x12 package.

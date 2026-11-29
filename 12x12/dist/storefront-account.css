@@ -268,3 +268,43 @@ main.new-page:not(.storefront-auth) > :is(.page-heading, .page-banner, .cashier-
     padding-block-start: 44px;
   }
 }
+
+.google-account-option {
+  margin-block-end: 18px;
+}
+
+.google-signin-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  color: #1f1f1f;
+  background: #fff;
+  border: 1px solid #dadce0;
+  border-radius: 100vmax;
+  font: 600 .875rem/1.2 system-ui, sans-serif;
+}
+
+.google-signin-button:hover {
+  color: #1f1f1f;
+  background: #f0f4f9;
+}
+
+.google-account-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+
+.google-account-divider::before, .google-account-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}

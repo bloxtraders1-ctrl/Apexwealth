@@ -2,6 +2,7 @@ import {createWalletControl} from './wallet-dialog.js';
 import {api,element,link,setKey} from './cashier-api.js';
 import {icon} from './ui.js';
 import {rememberReferral,referralParams} from './referral.js';
+import {showGoogleFeedback} from './google-signin.js';
 const nextParam=new URLSearchParams(location.search).get('next');
 let target;
 try{target=new URL(nextParam||'/',location.origin);}catch{target=new URL('/',location.origin);}
@@ -12,11 +13,20 @@ const mode=document.body.dataset.page;
 const form=document.getElementById('auth-form');
 if(form){
  rememberReferral();
+ const feedback=document.getElementById('feedback');
+ showGoogleFeedback(document.getElementById('google-feedback'));
+ const google=document.getElementById('google-signin');
+ const googleUrl=new URL(google.href);
+ const {referral,legacyReferral}=referralParams();
+ googleUrl.searchParams.set('next',next);
+ if(referral)googleUrl.searchParams.set('r',referral);
+ if(legacyReferral)googleUrl.searchParams.set('ref',legacyReferral);
+ google.href=googleUrl;
  const other=document.getElementById('switch-auth');
  other.href=other.pathname+'?next='+encodeURIComponent(next);
  form.onsubmit=async e=>{
   e.preventDefault();
-  const feedback=document.getElementById('feedback'), pass=form.elements.password.value;
+  const pass=form.elements.password.value;
   if(mode==='register'&&pass!==document.getElementById('confirm').value){feedback.dataset.tone='error';feedback.textContent='Passwords must match.';document.getElementById('confirm').focus();return;}
   const button=form.querySelector('button'), label=button.textContent;button.disabled=true;feedback.textContent='';button.textContent='Signing in…';
   if(mode==='register')button.textContent='Creating account…';
