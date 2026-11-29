@@ -1,9 +1,9 @@
-import {recordPageView} from './analytics.mjs';
 import {ZeroAddress,verifyMessage,parseUnits} from 'ethers';
+import {tiers} from '../dist/tiers.js';
 import settings from '../dist/config.json' with {type:'json'};
 import {chain,check,address,same} from './chain.mjs';
 const opaque=()=> '0x'+Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
-const tiers=new Map([[1,{min:12,max:1200,required:0}],[2,{min:50,max:1500,required:5}],[3,{min:200,max:2500,required:10}]]);
+const plansById=new Map(tiers.map(tier=>[tier.id,tier]));
 const txPattern=/^0x[0-9a-f]{64}$/i;
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 let lastReadiness;
@@ -19,7 +19,6 @@ function settlementReadiness(config,rpcUrl,net){
 export async function handleAPI(req,env,user,mode,chainOverride){
  try{
   const url=new URL(req.url),route=url.pathname.slice(5),cfg=env.settings||settings;
-  if(route==='analytics/visit')return await recordPageView(req,env.DB);
   const enabled=Boolean(cfg.vaultAddress&&cfg.factoryAddress);
   if(route==='launch'&&req.method==='GET'){
    const schedule=await env.DB.prepare('SELECT launch_at AS launchAt, unixepoch() AS now FROM platform_launch WHERE id=1').bind().first();
@@ -71,14 +70,14 @@ export async function handleAPI(req,env,user,mode,chainOverride){
   async function eligibility(payout){
    const [accounts,beneficiaries]=await Promise.all([fundedReferrals(payout),net.qualified(payout)]);
    const count=Math.min(accounts,beneficiaries);
-   return {fundedReferrals:count,eligibleThrough:count>=10?3:count>=5?2:1};
+   return {fundedReferrals:count,eligibleThrough:tiers.findLast(tier=>count>=tier.referrals).id};
   }
   if(route==='plan-access'&&req.method==='GET'){
    const response={fundedReferrals:await fundedReferrals(),plans:{}};
-   if(!enabled||response.fundedReferrals<tiers.get(2).required)return json(response);
+   if(!enabled||response.fundedReferrals<plansById.get(2).referrals)return json(response);
    const addresses=await all("SELECT DISTINCT payout FROM receipts WHERE user_id=? AND stage='active'",user);
    for(const {payout} of addresses){
-    if(await fundedReferrals(payout)<tiers.get(2).required)continue;
+    if(await fundedReferrals(payout)<plansById.get(2).referrals)continue;
     const {eligibleThrough}=await eligibility(payout);
     for(let tier=2;tier<=eligibleThrough;tier++)response.plans[tier]??=payout;
     if(response.plans[3])break;
@@ -122,7 +121,7 @@ export async function handleAPI(req,env,user,mode,chainOverride){
   }
   if(route==='eligibility')return json(await eligibility(address(body.payout)));
   if(route==='receipt'){
-   const plan_id=body.plan_id??1, tier=tiers.get(plan_id);
+   const plan_id=body.plan_id??1, tier=plansById.get(plan_id);
    check(tier,'Select a valid investment plan.');
    check(/^\d+(\.\d{1,2})?$/.test(String(body.amount)),'Enter a deposit in dollars and cents.');
    const amount=Math.round(Number(body.amount)*100)*10000;
@@ -136,9 +135,9 @@ export async function handleAPI(req,env,user,mode,chainOverride){
    }
    const open=await outstanding();
    if(open)return reply(open);
-   if(tier.required){
+   if(tier.referrals){
     const {fundedReferrals:count}=await eligibility(payout);
-    check(count>=tier.required,`This plan needs ${tier.required} distinct funded direct investors. Your account and payout address currently qualify with ${count}.`,409);
+    check(count>=tier.referrals,`This plan needs ${tier.referrals} distinct funded direct investors. Your account and payout address currently qualify with ${count}.`,409);
    }
    if(referrer!==ZeroAddress){const own=await sql('SELECT id FROM receipts WHERE user_id=? AND receiver=? COLLATE NOCASE',user,referrer).first();check(!own,'Self-referrals are unavailable.');}
    const funded=await sql("SELECT payout FROM receipts WHERE user_id=? AND vault=? COLLATE NOCASE AND stage='active' ORDER BY created,rowid LIMIT 1",user,cfg.vaultAddress).first();

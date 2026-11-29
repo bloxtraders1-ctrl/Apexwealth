@@ -1,10 +1,12 @@
 import {api,element,link} from './cashier-api.js';
 import {cashier,cents} from './manual-ui.js';
 import {tiers} from './tiers.js';
+import {referralRates} from './referral.js';
 import {$} from './ui.js';
 
 const dayFormat=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 const formatDay=day=>dayFormat.format(day*86_400_000);
+for(const node of document.querySelectorAll('[data-affiliate-rate]'))node.textContent=referralRates[node.dataset.affiliateRate]+'%';
 
 function showInvite(referralId){
  if(!referralId){
@@ -81,6 +83,47 @@ function showChart(days,range){
  plot.replaceChildren(...bars);
 }
 
+function showMetrics(data){
+ const metrics=[
+  ['affiliate-total',data.totalFirst+data.totalDaily,cents],
+  ['affiliate-funded',data.funded,String],
+  ['affiliate-active',data.activePlans,String],
+  ['affiliate-daily',data.totalDaily,cents]
+ ];
+ for(const [id,value,format] of metrics)$(id).textContent=format(value);
+ const {gsap}=window;
+ if(!gsap||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const media=gsap.matchMedia();
+ media.add({
+  motion:'(prefers-reduced-motion: no-preference)',
+  desktop:'(min-width: 768px) and (pointer: fine)'
+ },({conditions})=>{
+  if(!conditions.motion)return;
+  const timeline=gsap.timeline({
+   defaults:{duration:conditions.desktop?0.62:0.37,ease:'power2.out'},
+   onComplete:()=>media.revert()
+  });
+  const restore=[];
+  for(const [index,[id,value,format]] of metrics.entries()){
+   const target=$(id), display=element('span',format(value),'affiliate-motion-value');
+   display.setAttribute('aria-hidden','true');
+   target.append(display);
+   target.classList.add('affiliate-motion-number');
+   restore.push(()=>{
+    display.remove();
+    target.classList.remove('affiliate-motion-number');
+   });
+   if(value){
+    const count={current:0};
+    timeline.to(count,{current:value,onUpdate:()=>{display.textContent=format(Math.round(count.current));}},index*0.045);
+   }
+  }
+  timeline.from('.affiliate-metrics .panel',{y:conditions.desktop?15:6,opacity:0.78,
+   stagger:conditions.desktop?0.075:0.035,clearProps:'opacity,transform'},0);
+  return ()=>restore.forEach(reset=>reset());
+ });
+}
+
 async function load(){
  const message=$('affiliate-message');
  const {signedIn}=await api('status');
@@ -90,11 +133,6 @@ async function load(){
   return;
  }
  const data=await cashier('affiliate');
- $('affiliate-total').textContent=cents(data.totalFirst+data.totalDaily);
- $('affiliate-funded').textContent=data.funded;
- $('affiliate-active').textContent=data.activePlans;
- $('affiliate-daily').textContent=cents(data.totalDaily);
-
  showInvite(data.referralId);
  showProgress(data.funded);
  showChart(data.days,30);
@@ -108,6 +146,7 @@ async function load(){
  message.textContent='';
  $('affiliate-history').hidden=false;
  $('affiliate-dashboard').hidden=false;
+ showMetrics(data);
 }
 
 load().catch(error=>{$('affiliate-message').textContent=error.message;});

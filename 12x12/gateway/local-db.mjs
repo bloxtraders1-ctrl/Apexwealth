@@ -61,23 +61,8 @@ export function localDB(file){
  if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='wallet_payday_skip_guard'").get()){
   db.exec('BEGIN;'+readFileSync('drizzle/0018_payday_exceptions.sql','utf8')+'COMMIT;');
  }
- if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='google_signin_requests'").get()){
-  db.exec('BEGIN;'+readFileSync('drizzle/0019_google_login.sql','utf8')+'COMMIT;');
- }
- if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='analytics_record_signup'").get()){
-  db.exec('BEGIN;'+readFileSync('drizzle/0020_admin_analytics.sql','utf8')+'COMMIT;');
- }
- if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='analytics_online_visitors'").get()){
-  db.exec('BEGIN IMMEDIATE;');
-  try{
-   if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='analytics_online_visitors'").get()){
-    db.exec(readFileSync('drizzle/0021_online_visitors.sql','utf8'));
-   }
-   db.exec('COMMIT;');
-  }catch(error){
-   db.exec('ROLLBACK;');
-   throw error;
-  }
+ if(!db.prepare("SELECT 1 FROM pragma_table_info('login_accounts') WHERE name='referred_by'").get()){
+  db.exec('BEGIN;'+readFileSync('drizzle/0019_signup_referrals.sql','utf8')+'COMMIT;');
  }
  return {prepare(s){const st=db.prepare(s);return {bind(...a){return {first:()=>st.get(...a),all:()=>({results:st.all(...a)}),run:()=>({meta:{changes:st.run(...a).changes}})};}};}};
 }

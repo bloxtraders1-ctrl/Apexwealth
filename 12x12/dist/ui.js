@@ -1,4 +1,4 @@
-import {tiers} from './tiers.js';
+import {percentageOfCents,tiers} from './tiers.js';
 const paths = {
  support:'<path d="M3 12a9 9 0 0 1 18 0M3 12v3a3 3 0 0 0 3 3h1v-7H6a3 3 0 0 0-3 3m18-2v3a3 3 0 0 1-3 3h-1v-7h1a3 3 0 0 1 3 3m-1 4a5 5 0 0 1-5 4h-2"/>',
  overview:'<rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/>',
@@ -27,7 +27,7 @@ export function toast(msg){$('toast').textContent=msg;$('toast').classList.add('
 export function calc(separate=true, tier=tiers[0]) {
  const {days,rate,min,max}=tier;
  const input=$('amount'),range=$('amount-range'),n=Number(input.value),valid=input.value!==''&&input.checkValidity();
- const daily=Math.floor(Math.round(n*100)*rate/100)/100;
+ const daily=percentageOfCents(Math.round(n*100),rate)/100;
  $('amount-error').textContent=valid?'':'Enter '+usd(min)+'–'+usd(max)+' with up to two decimal places.';
  if(valid){range.value=n;range.style.setProperty('--progress',((n-min)/(max-min)*100)+'%');}
  $('daily').textContent=valid?usd(daily):'—';$('term').textContent=valid?usd(daily*days):'—';
@@ -41,10 +41,12 @@ export function calc(separate=true, tier=tiers[0]) {
  $('plot').innerHTML='<svg role="img" aria-label="Projected wallet credits increase in '+days+' daily steps from zero to '+usd(daily*days)+'" viewBox="0 0 570 100" preserveAspectRatio="none"><defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#67e8fa" stop-opacity=".2"/><stop offset="1" stop-color="#67e8fa" stop-opacity=".01"/></linearGradient></defs><g fill="#95a0bb" font-family="monospace" font-size="9">'+grid+ticks+'</g><path d="M50 76'+line+' V77H50Z" fill="url(#area)"/><path d="M50 76'+line+'" fill="none" stroke="#76eafa" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
 }
 export function renderMetrics() {
+  const {min,max,rate,days}=tiers[0];
+  const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
   const facts = [
     ['USDC', 'on Base'],
-    ['$12–$1,200', 'deposit range'],
-    ['12% daily', 'payouts over 12 days'],
+    [dollars.format(min)+'–'+dollars.format(max), 'deposit range'],
+    [rate+'% per payday', 'credits over '+days+' eligible paydays'],
     ['12% daily', 'withdrawal cap'],
     ['12% + 1% daily', 'direct referral rewards']
   ];

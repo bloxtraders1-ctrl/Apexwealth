@@ -1,11 +1,13 @@
-import {tiers} from '../dist/tiers.js';
+import {percentageOfCents,tiers} from '../dist/tiers.js';
+import {referralRates} from '../dist/referral.js';
+import {canRefer,resolveReferrer} from './referrals.mjs';
 import {check} from './chain.mjs';
 import {parseDecimal} from './manual-assets.mjs';
 
 function planCredits(amount,tier,separate,hasSponsor=false,firstInvestment=false){
- const daily=Math.floor(amount*tier.rate/100);
- const firstReward=hasSponsor&&firstInvestment?Math.floor(amount*12/100):0;
- const dailyReward=hasSponsor?Math.floor(amount/100):0;
+ const daily=percentageOfCents(amount,tier.rate);
+ const firstReward=hasSponsor&&firstInvestment?percentageOfCents(amount,referralRates.first):0;
+ const dailyReward=hasSponsor?percentageOfCents(amount,referralRates.payday):0;
  const liability=daily*tier.days+(separate?0:-amount)+firstReward+dailyReward*tier.days;
  return {daily,firstReward,dailyReward,liability};
 }
@@ -14,8 +16,7 @@ export function walletAccounts({read,all,run,user,now,separate}){
  const balance=async()=>Number((await read('SELECT COALESCE(SUM(delta),0) AS amount FROM wallet_cash_journal WHERE user_id=?',user)).amount);
  const reserve=async()=>Number((await read('SELECT available FROM wallet_reserve')).available);
  const referrals=async()=>Number((await read('SELECT COUNT(DISTINCT investor) AS total FROM wallet_funded_referrals WHERE sponsor=?',user)).total);
- const referralEligible=async(id)=>Boolean(await read(`SELECT 1 AS eligible FROM wallet_plans WHERE user_id=? UNION ALL
-  SELECT 1 FROM receipts WHERE user_id=? AND stage='active' LIMIT 1`,id,id));
+ const referralEligible=id=>canRefer(read,id);
  const requestId=value=>{
   check(typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value),'Invalid request ID.');
   return value;
@@ -25,7 +26,7 @@ export function walletAccounts({read,all,run,user,now,separate}){
   check(amount>0n&&amount<=100000000n,'Enter a valid USD amount.');
   return Number(amount);
  };
- async function sponsorship({referral,legacyReferral}){
+ async function sponsorship(invite){
    const existing=await read('SELECT sponsor FROM wallet_plans WHERE user_id=? ORDER BY created,id LIMIT 1',user);
    const baseFirst=await read(`SELECT sponsor.user_id AS sponsor
     FROM receipts investor LEFT JOIN receipts sponsor ON sponsor.receiver=investor.referrer COLLATE NOCASE
@@ -34,13 +35,8 @@ export function walletAccounts({read,all,run,user,now,separate}){
    let sponsor=wasFunded?.sponsor||null;
    if(sponsor===user)sponsor=null;
    if(!wasFunded){
-    const ref=referral;
-    if(typeof ref==='string'&&ref!==user&&/^[a-z0-9-]{3,80}$/i.test(ref)&&await referralEligible(ref))sponsor=ref;
-    const address=legacyReferral;
-    if(!sponsor&&typeof address==='string'&&/^0x[0-9a-f]{40}$/i.test(address)){
-     const result=await read("SELECT user_id FROM receipts WHERE receiver=? COLLATE NOCASE AND stage='active'",address);
-     if(result?.user_id!==user)sponsor=result?.user_id||null;
-    }
+    const signup=await read('SELECT referred_by FROM login_accounts WHERE id=?',user);
+    sponsor=signup?.referred_by||await resolveReferrer(read,user,invite);
    }
    return {sponsor,wasFunded};
  }

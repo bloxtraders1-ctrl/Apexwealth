@@ -20,19 +20,19 @@
  <section class="home-section" aria-labelledby="tiers-title" data-reveal>
   <div class="home-section-head"><div><h2 id="tiers-title">Compare plans</h2></div><a class="plain" href="/plan">Full plan details →</a></div>
   <div class="home-tier-grid">
-   <article class="home-tier panel">
-    <h3>Plan 1</h3><p class="home-tier-rate">12% <small>per payday</small></p>
-    <dl><div><dt>Term</dt><dd>12 paydays</dd></div><div><dt>Deposit</dt><dd>$12–$1,200</dd></div><div><dt>Funded referrals</dt><dd>0 required</dd></div></dl>
+   <article class="home-tier panel" data-tier-id="1">
+    <h3>Plan 1</h3><p class="home-tier-rate"><span data-shared-plan="rate"></span> <small>per payday</small></p>
+    <dl><div><dt>Term</dt><dd data-shared-plan="days"></dd></div><div><dt>Deposit</dt><dd data-shared-plan="range"></dd></div><div><dt>Funded referrals</dt><dd data-shared-plan="referrals"></dd></div></dl>
     <a class="plain" href="/plan#plan-1">Review Plan 1 →</a>
    </article>
-   <article class="home-tier panel">
-    <h3>Plan 2</h3><p class="home-tier-rate">15% <small>per payday</small></p>
-    <dl><div><dt>Term</dt><dd>15 paydays</dd></div><div><dt>Deposit</dt><dd>$50–$1,500</dd></div><div><dt>Funded referrals</dt><dd>5 required</dd></div></dl>
+   <article class="home-tier panel" data-tier-id="2">
+    <h3>Plan 2</h3><p class="home-tier-rate"><span data-shared-plan="rate"></span> <small>per payday</small></p>
+    <dl><div><dt>Term</dt><dd data-shared-plan="days"></dd></div><div><dt>Deposit</dt><dd data-shared-plan="range"></dd></div><div><dt>Funded referrals</dt><dd data-shared-plan="referrals"></dd></div></dl>
     <a class="plain" href="/plan#plan-2">Review Plan 2 →</a>
    </article>
-   <article class="home-tier panel">
-    <h3>Plan 3</h3><p class="home-tier-rate">20% <small>per payday</small></p>
-    <dl><div><dt>Term</dt><dd>20 paydays</dd></div><div><dt>Deposit</dt><dd>$200–$2,500</dd></div><div><dt>Funded referrals</dt><dd>10 required</dd></div></dl>
+   <article class="home-tier panel" data-tier-id="3">
+    <h3>Plan 3</h3><p class="home-tier-rate"><span data-shared-plan="rate"></span> <small>per payday</small></p>
+    <dl><div><dt>Term</dt><dd data-shared-plan="days"></dd></div><div><dt>Deposit</dt><dd data-shared-plan="range"></dd></div><div><dt>Funded referrals</dt><dd data-shared-plan="referrals"></dd></div></dl>
     <a class="plain" href="/plan#plan-3">Review Plan 3 →</a>
    </article>
   </div>
@@ -50,7 +50,7 @@
 
  <section class="home-bottom" aria-label="Calculator and deposit process" data-reveal>
 <article class="panel calculator"><div class="panel-heading"><div><div class="micro"><b class="dash"></b> PROJECTIONS</div><h2>Return calculator</h2></div><span class="square-icon"><i data-i="sliders"></i></span></div>
-<div class="calc-input"><label for="calc-tier">Plan</label><select id="calc-tier" class="tier-select"><option value="1">Plan 1 · 12% daily</option><option value="2">Plan 2 · 15% daily</option><option value="3">Plan 3 · 20% daily</option></select><label for="amount">Investment amount</label><div class="amount-box"><span>$</span><input id="amount" type="number" min="12" max="1200" step=".01" value="100.00" inputmode="decimal"><span class="unit"><i class="coin">$</i> USD</span></div><span id="amount-error" class="error" role="status"></span><input id="amount-range" aria-label="Investment amount in USD" type="range" min="12" max="1200" step="0.01" value="100"><div class="range-labels"><span id="range-min">$12 minimum</span><span id="range-max">$1,200 maximum</span></div></div>
+<div class="calc-input"><label for="calc-tier">Plan</label><select id="calc-tier" class="tier-select"></select><label for="amount">Investment amount</label><div class="amount-box"><span>$</span><input id="amount" type="number" min="12" max="1200" step=".01" value="100.00" inputmode="decimal"><span class="unit"><i class="coin">$</i> USD</span></div><span id="amount-error" class="error" role="status"></span><input id="amount-range" aria-label="Investment amount in USD" type="range" min="12" max="1200" step="0.01" value="100"><div class="range-labels"><span id="range-min">$12 minimum</span><span id="range-max">$1,200 maximum</span></div></div>
 <div class="calc-results"><div><small>Daily wallet credit</small><strong id="daily">$12.00</strong></div><div><small id="term-label">12-day credits</small><strong id="term">$144.00</strong></div></div>
 <div class="chart-head"><span>Scheduled credits</span><span><b></b> Cumulative USD</span></div><div id="plot"></div></article>
   <article class="panel home-steps">

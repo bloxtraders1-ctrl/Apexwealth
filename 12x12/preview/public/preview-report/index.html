@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polytech replica · Screenshot comparisons</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#111411;color:#ecf0e9;font:1rem/1.55 system-ui,sans-serif}
+  main{width:min(90rem,100%);margin:0 auto;padding:clamp(1rem,4vw,3rem)}
+  h1{font-size:clamp(1.8rem,5vw,3.5rem);line-height:1.1;margin:0 0 .5rem}
+  a{color:#c7e85b} a:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid #c7e85b;outline-offset:4px}
+  p{max-width:72ch}
+  label{display:grid;gap:.3rem}
+  select{font:inherit;color:inherit;background:#252b23;padding:.6rem;border:1px solid #626d5e;border-radius:.4rem;min-width:0}
+  .controls,.comparison{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1rem;margin:1.5rem 0}
+  .comparison{grid-template-columns:repeat(2,minmax(0,1fr))}
+  figure{margin:0;min-width:0}
+  img{display:block;width:100%;height:auto;border:1px solid #585e53;border-radius:.4rem}
+  img[hidden]{display:none} figcaption{margin-bottom:.45rem}
+  details{border-top:1px solid #585e53;padding-top:1rem}
+  @media(max-width:40rem){.controls{grid-template-columns:1fr}}
+</style>
+<main>
+  <h1>Polytech screenshot comparisons</h1>
+  <p>Compare the public reference with the local replica at three viewport widths. <a href="/en/">Open the replica</a>.</p>
+  <div class="controls">
+    <label>Page<select id="page"></select></label>
+    <label>Viewport<select id="width"><option>1440</option><option>768</option><option>390</option></select></label>
+  </div>
+  <p id="status" role="status"></p>
+  <div class="comparison">
+    <figure><figcaption>Reference</figcaption><a id="reference-link"><img id="reference" alt="Reference page capture"></a></figure>
+    <figure><figcaption>Replica</figcaption><a id="replica-link"><img id="replica" alt="Local replica capture"></a></figure>
+  </div>
+  <details>
+    <summary>Homepage interaction captures</summary>
+    <ul>
+      <li>1440px · <a href="shots/compare-menu-1440.jpg">Desktop menu hover</a> · <a href="shots/compare-dialog-1440.jpg">Video dialog</a> · <a href="shots/compare-scroll-1440.jpg">Scrolled page</a></li>
+      <li>390px · <a href="shots/compare-menu-390.jpg">Mobile menu</a> · <a href="shots/compare-dialog-390.jpg">Video dialog</a> · <a href="shots/compare-scroll-390.jpg">Scrolled page</a></li>
+    </ul>
+  </details>
+  <details>
+    <summary>Coverage and known differences</summary>
+    <p>The inventory records public routes linked from the reference, including localized routes, articles, and redirects. Screenshot tests cover the initial viewport. Playwright separately exercises menus, dialogs, scroll, carousels, and local account entry.</p>
+    <p>Static layouts use the public HTML, CSS, typography and artwork. Live support and Bounty task feeds depend on Polytech services. The preview includes the public layouts and uses local interactions. Sign-in and registration lead to 12x12. Account-only reference pages require authorized design references. The local preview uses its own test database.</p>
+    <ul>
+      <li><a href="inventory.json">Route inventory and unavailable source assets</a></li>
+      <li><a href="results.json">Pixel comparison results by page and width</a></li>
+    </ul>
+  </details>
+</main>
+<script type="module">
+  const inventory = await fetch('inventory.json').then(response => response.json());
+  const results = await fetch('results.json').then(response => response.json()).catch(() => ({}));
+  const page = document.querySelector('#page');
+  const width = document.querySelector('#width');
+  const status = document.querySelector('#status');
+  for (const entry of inventory.pages) {
+    const option = new Option(entry.path + ' · ' + entry.title.replace(/^Polytech - /, ''), entry.path);
+    page.add(option);
+  }
+  const initial = new URLSearchParams(location.search);
+  if ([...page.options].some(option => option.value === initial.get('page'))) page.value = initial.get('page');
+  if (['1440', '768', '390'].includes(initial.get('width'))) width.value = initial.get('width');
+  function render() {
+    const result = results[page.value]?.[width.value];
+    const accountHandoff = inventory.pages.find(entry => entry.path === page.value)?.title === '12x12 authentication handoff';
+    status.textContent = accountHandoff
+      ? 'This route leads to the existing 12x12 account page.'
+      : result ? result.identical + '% identical pixels at ' + width.value + 'px.' : 'A screenshot pair is unavailable for this selection.';
+    const slug = page.value.slice(1,-1).replaceAll('/', '-');
+    for (const name of ['reference', 'replica']) {
+      const image = document.querySelector('#' + name);
+      const link = document.querySelector('#' + name + '-link');
+      const path = 'shots/' + name + '-' + slug + '-' + width.value + '.png';
+      image.hidden = !result;
+      if (result) {
+        image.src = path;
+        link.href = path;
+      } else {
+        image.removeAttribute('src');
+        link.removeAttribute('href');
+      }
+    }
+    history.replaceState(null, '', '?' + new URLSearchParams({ page: page.value, width: width.value }));
+  }
+  page.addEventListener('change', render);
+  width.addEventListener('change', render);
+  render();
+</script>
+</html>

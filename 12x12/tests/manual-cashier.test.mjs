@@ -5,6 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {Wallet} from 'ethers';
 import {localDB} from '../gateway/local-db.mjs';
 import {manualCashier} from '../gateway/manual-cashier.mjs';
+import {authenticate} from '../gateway/auth.mjs';
 
 const admin='admin',investor='investor',other='other';
 const address=Wallet.createRandom().address;
@@ -603,6 +604,66 @@ test('profile name stays private and referrals credit on each new plan interval 
  assert.equal(ended.activePlans,0);
  assert.equal(ended.totalDaily,600);
  assert.equal(ended.days.reduce((total,day)=>total+day.daily,0),600);
+});
+
+test('signup attribution holds across sessions and unlocks plans at five and ten distinct funded referrals',async()=>{
+ const t=setup({controlDbTime:true}), base='https://apex.example';
+ const friday=Date.parse('2026-12-04T12:00:00Z')/1000, monday=friday+3*86400;
+ t.tick(friday-1_795_500_000);
+ await t.configure();
+ await t.approve(await t.deposit('500',hash('a'),other));
+ await t.approve(await t.deposit('12',hash('b'),admin));
+ const plan=(tier,amount)=>({id:crypto.randomUUID(),plan:tier,amount});
+ assert.equal((await t.call('invest',plan(1,'12'),other)).code,200);
+ assert.equal((await t.call('invest',plan(1,'12'),admin)).code,200);
+ const sponsor=(await t.call('affiliate',null,other)).referralId;
+ assert.equal(sponsor,other);
+ const env={DB:{prepare:statement=>({bind:(...args)=>t.raw(statement,...args)})}};
+ const register=async i=>{
+  const response=await authenticate(new Request(base+'/api/register',{
+   method:'POST',headers:{origin:base,'content-type':'application/json'},
+   body:JSON.stringify({email:'referred-'+i+'@example.test',password:'Fixture-password-123',referral:sponsor})
+  }),env,null,'selfhost','local');
+  assert.equal(response.status,200);
+  const status=await authenticate(new Request(base+'/api/status',{
+   headers:{cookie:response.headers.get('set-cookie').split(';')[0]}
+  }),env,null,'selfhost','local');
+  assert.equal(t.raw('SELECT referred_by FROM login_accounts WHERE id=?',status.user).first().referred_by,sponsor);
+  return status.user;
+ };
+ let firstInvestor;
+ for(let i=0;i<10;i++){
+  const user=await register(i);
+  if(i===0)firstInvestor=user;
+  assert.equal((await t.call('affiliate',null,other)).funded,i);
+  assert.equal((await t.approve(await t.deposit('50',hash(String(i)),user))).code,200);
+  assert.equal((await t.call('affiliate',null,other)).funded,i);
+  const request=plan(1,'25');
+  // A fresh session needs no invite payload and cannot replace the signup sponsor.
+  const results=await Promise.all([t.call('invest',request,user),t.call('invest',{...request,referral:admin},user)]);
+  assert.ok(results.every(result=>result.code===200&&result.id===request.id));
+  const access=await t.call('invest',null,other);
+  assert.equal(access.fundedReferrals,i+1);
+  assert.equal(access.eligibility[2],i<4?'referrals':'available');
+  assert.equal(access.eligibility[3],i<9?'referrals':'available');
+  if(i===3)assert.equal((await t.call('invest',plan(2,'50'),other)).code,409);
+  if(i===8)assert.equal((await t.call('invest',plan(3,'200'),other)).code,409);
+ }
+ assert.equal((await t.call('invest',plan(1,'25'),firstInvestor)).code,200);
+ const before=await t.call('affiliate',null,other);
+ assert.deepEqual([before.funded,before.totalFirst,before.totalDaily],[10,3000,0]);
+ assert.equal((await t.call('affiliate',null,admin)).totalFirst,0);
+ assert.equal((await t.call('invest',plan(2,'50'),other)).code,200);
+ assert.equal((await t.call('invest',plan(3,'200'),other)).code,200);
+ t.tick(monday-friday-1);
+ assert.equal((await t.call('affiliate',null,other)).totalDaily,0);
+ t.tick(1);
+ const after=await t.call('affiliate',null,other);
+ assert.deepEqual([after.funded,after.totalFirst,after.totalDaily],[10,3000,275]);
+ const history=(await t.call('profile/history',null,other)).rows;
+ assert.equal(history.filter(row=>row.kind==='first referral reward').length,10);
+ assert.equal(history.filter(row=>row.kind==='daily referral reward').length,11);
+ assert.equal((await t.call('affiliate',null,other)).totalDaily,275);
 });
 
 test('deposit rejection records a reason and the cashier without crediting',async()=>{

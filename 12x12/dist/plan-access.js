@@ -1,6 +1,7 @@
 import {element,link} from './cashier-api.js';
 import {cashier,cents,when,field,button,bindForm,submitButton,notice,makeDetails} from './manual-ui.js';
 import {tiers} from './tiers.js';
+import {referralParams} from './referral.js';
 
 const dialog=element('dialog',null,'wallet-dialog invest-dialog');
 const title=element('h2');
@@ -15,9 +16,6 @@ dialog.append(header,panel);
 document.body.append(dialog);
 
 let access;
-function referralParams(){
- return {referral:sessionStorage.getItem('apex-wallet-referral'),legacyReferral:sessionStorage.getItem('apex-ref')};
-}
 function loadAccess(){
  return cashier('invest');
 }
@@ -86,7 +84,7 @@ async function open(tier){
   return;
  }
  const form=element('form',null,'manual-form');
- form.append(element('p',tier.rate+'% daily for '+tier.days+' days · Investment limits '+cents(tier.min*100)+'–'+cents(tier.max*100),'secondary'));
+ form.append(element('p',tier.rate+'% per eligible payday for '+tier.days+' paydays · Investment limits '+cents(tier.min*100)+'–'+cents(tier.max*100),'secondary'));
  form.append(element('p','Daily credits post to your USD wallet. The cashier sends crypto withdrawals separately.','secondary'));
  const amount=field(form,'Investment amount (USD)',{type:'number',min:tier.min,max:Math.min(tier.max,access.balance/100),step:0.01,required:true,inputMode:'decimal'});
  const submit=submitButton(form,'Confirm investment'), feedback=notice();
@@ -106,7 +104,7 @@ function planTerms(tier,wallet,networks){
  const terms=element('section',null,'invest-terms');
  terms.append(element('h3','If opened today'),makeDetails([
   ['Daily credits','One per eligible UTC weekday for '+tier.days+' paydays, excluding observed U.S. federal holidays'],
-  ['Invested principal',access.separate?'Released after '+tier.days+' days':'Included in scheduled credits'],
+  ['Invested principal',access.separate?'Released after the final eligible payday':'Included in scheduled credits'],
   ['Daily withdrawal cap',(wallet.daily_bps/100)+'% of recorded invested principal, including fees'],
   ['Withdrawal allowance today',cents(wallet.daily_remaining)],
   ['Plan fee',cents(0)],['Withdrawal fee',feeText]

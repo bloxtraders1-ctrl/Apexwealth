@@ -1,0 +1,126 @@
+.topmenu-list-item--hasmenu:focus-within:not(.preview-closed-submenu) > .topmenu-sublist {
+  opacity: 1;
+  transition-property: opacity;
+  visibility: visible;
+  pointer-events: auto;
+}
+.topmenu-list-item--hasmenu.preview-keyboard-submenu > .topmenu-sublist,
+.topmenu-list-item--hasmenu.preview-keyboard-submenu > .topmenu-sublist a {
+  transition: none;
+  visibility: visible;
+}
+.topmenu-list-item--hasmenu.preview-closed-submenu > .topmenu-sublist {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+[data-preview-motion] :is(.section-home-front, .section-strategy-front, .section-front) :where(.button, .button__text) {
+  transition-property: background-color, border-color, box-shadow, color, outline-color;
+  transition-duration: 220ms;
+  transition-timing-function: ease-out;
+}
+
+[data-preview-motion] :is(.section-home-front, .section-strategy-front, .section-front) :where(.button, .swiper-button-prev, .swiper-button-next):focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+[data-preview-motion] :where(.front-product, .investment-plan-item__inner) {
+  transition: border-color 240ms ease-out;
+}
+
+[data-preview-motion] :where(.front-product, .investment-plan-item__inner):has(:focus-visible) {
+  border-color: var(--border-accent-subtle);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-preview-motion] :where(.front-product, .investment-plan-item__inner):hover {
+    border-color: var(--border-accent-subtle);
+  }
+}
+
+@media (min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-preview-motion] .s-how-works-bg {
+    overflow: clip;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-replica-plans] .investment-plan-item__params,
+[data-replica-plans] .investment-plan-item__param__value {
+  margin-bottom: 0;
+}
+
+[data-replica-plans] .investment-plan-item__start-amount {
+  margin-top: 12px;
+  color: var(--text-primary);
+}
+
+@media (min-width: 1200px) {
+  [data-replica-plans] .investment-plan-item-wrapper {
+    width: calc(100% / 3);
+  }
+}
+
+[data-replica-calculator] .field-title {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.replica-calc-plan {
+  width: 100%;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  color: var(--text-foreground);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-border);
+  border-radius: 12px;
+  color-scheme: dark;
+}
+
+.replica-calc-range {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  accent-color: var(--bg-primary);
+}
+
+[data-plans-range], .replica-calc-error {
+  margin: 8px 0 0;
+  color: var(--text-muted-foreground);
+  font-size: 14px;
+}
+
+.replica-calc-error:not(:empty) {
+  color: var(--text-destructive);
+}
+
+[data-replica-calculator] :is(input, select):focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+[data-replica-plans] .button__inner,
+[data-replica-calculator] .button__inner {
+  display: block;
+}
+
+.replica-referral-history-link {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+@media (min-width: 992px) {
+  .replica-invite-steps .why-we-item-wrapper {
+    width: calc(100% / 3);
+  }
+}

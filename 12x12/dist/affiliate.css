@@ -70,3 +70,6 @@
 @media(max-width:940px){.affiliate-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.affiliate-activity .affiliate-panel-head{align-items:flex-start;flex-direction:column}}
 @media(max-width:700px){.affiliate-grid{grid-template-columns:1fr}.affiliate-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.affiliate-activity .affiliate-panel-head{align-items:center;flex-direction:row}.affiliate-heading{align-items:flex-start;flex-direction:column;margin-bottom:18px}.affiliate-invite::before{background-position:right top;background-size:cover}}
 @media(max-width:430px){.affiliate-progress-grid{grid-template-columns:1fr}.affiliate-activity .affiliate-panel-head{align-items:flex-start;flex-direction:column}.affiliate-icon{width:27px;height:27px}.affiliate-icon .ico{width:14px;height:14px}.affiliate .affiliate-metrics h2{font-size:12px}.affiliate-heading .muted-button{min-height:36px}.affiliate-plot{gap:1px}}
+
+.affiliate-metrics .panel strong.affiliate-motion-number{position:relative;color:transparent}
+.affiliate-motion-value{position:absolute;inset:0;color:var(--text,#eef5f0)}

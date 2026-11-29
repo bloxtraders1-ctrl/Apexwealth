@@ -1,7 +1,7 @@
-import {addGoogleSignIn} from './google-login.js';
 import {createWalletControl} from './wallet-dialog.js';
 import {api,element,link,setKey} from './cashier-api.js';
 import {icon} from './ui.js';
+import {rememberReferral,referralParams} from './referral.js';
 const nextParam=new URLSearchParams(location.search).get('next');
 let target;
 try{target=new URL(nextParam||'/',location.origin);}catch{target=new URL('/',location.origin);}
@@ -11,17 +11,17 @@ const next=target.origin===location.origin&&authPages.includes(target.pathname)?
 const mode=document.body.dataset.page;
 const form=document.getElementById('auth-form');
 if(form){
- addGoogleSignIn(form,mode,next);
+ rememberReferral();
  const other=document.getElementById('switch-auth');
  other.href=other.pathname+'?next='+encodeURIComponent(next);
  form.onsubmit=async e=>{
   e.preventDefault();
   const feedback=document.getElementById('feedback'), pass=form.elements.password.value;
   if(mode==='register'&&pass!==document.getElementById('confirm').value){feedback.dataset.tone='error';feedback.textContent='Passwords must match.';document.getElementById('confirm').focus();return;}
-  const button=form.querySelector('button[type=submit]'), label=button.textContent;button.disabled=true;feedback.textContent='';button.textContent='Signing in…';
+  const button=form.querySelector('button'), label=button.textContent;button.disabled=true;feedback.textContent='';button.textContent='Signing in…';
   if(mode==='register')button.textContent='Creating account…';
   try{
-   await api(mode,{email:form.elements.email.value,password:pass});
+   await api(mode,{email:form.elements.email.value,password:pass,...(mode==='register'?referralParams():{})});
    location.assign(next);
   }catch(error){feedback.dataset.tone='error';feedback.textContent=error.message;}
   finally{button.disabled=false;button.textContent=label;}

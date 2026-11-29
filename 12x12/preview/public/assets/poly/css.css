@@ -1,0 +1,105 @@
+.investment-plan-item__param__title {
+	font-size:15px;
+}
+
+.investment-plan-item__param__value {
+	font-size:15px;
+}
+
+.footer-menu-link {
+	font-size:15px;
+}
+
+.footer-item__title {
+	font-size:15px;
+}
+
+.db-transaction-t-i-type__descr {
+	font-size:15px;
+}
+
+.db-transaction-t-i-type__amount__amount {
+	font-size:15px;
+}
+
+.db-transaction-t-i-address__address {
+	font-size:15px;
+}
+
+.profit-calc-return-item__period {
+	font-size:11px;
+}
+
+.profit-calc-return-item__amount {
+	font-size:20px;
+}
+
+.progress__loaded {
+	transition: width 0.04s linear !important; 
+}
+
+.field--textarea-address textarea {
+	height: 80px !important;
+}
+
+.db-open-contract-form-summary__strategy-title {
+	font-size:15px;
+}
+
+.db-open-contract-form-summary__strategy-value {
+	font-size:15px;
+}
+
+.trading-strategy-info-item__feature {
+	font-size:15px;
+}
+
+.s-headline {
+	font-size:15px;
+}
+
+.agents-front-label__text {
+	padding-left:0px;
+}
+
+.polytechStructureButton {
+	cursor: pointer;
+}
+
+#modalStucture p {
+	color:#7d7d7d;
+}
+
+.section-profit-calc, .section-front-home-agents-program, .section-rank-bonuses, .section-roadmap {
+	position: relative;
+}
+.section-profit-calc::before, .section-front-home-agents-program::before, .section-rank-bonuses::before, .section-roadmap::before {
+		  content: "";
+		  position: absolute;
+		  top: 0;
+		  left: 0;
+		  width: 100%;
+		  height: 100px;
+		  background: linear-gradient(to bottom, var(--bg-background) 0%, rgba(26, 115, 232, 0) 100%);
+		  pointer-events: none; 
+}
+.section-profit-calc::after, .section-front-home-agents-program::after, .section-rank-bonuses::after {
+		  content: "";
+		  position: absolute;
+		  bottom: 0;
+		  left: 0;
+		  width: 100%;
+		  height: 100px;
+		  background: linear-gradient(to bottom, rgba(26, 115, 232, 0) 0%, var(--bg-background) 100%);
+		  pointer-events: none; 
+}
+.section-profit-calc .container, .section-front-home-agents-program .container, .section-rank-bonuses .container, .section-roadmap .container {
+	position: relative;
+	z-index: 2;
+}
+.mobile-panel-block .topline__dashboard-button-block {
+	display: block;
+}
+.progress-block {
+	z-index: 4000;
+}

@@ -1,32 +1,19 @@
 import {tiers} from './tiers.js';
+import {rememberReferral} from './referral.js';
+rememberReferral();
 import {$,fillIcons,renderMetrics,calc} from './ui.js';
 const page=document.body.dataset.page;
-if(page&&!['manual-admin','cashier-review'].includes(page)&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'){
- function startVisits(){
-  let sentPageView=false, pending=false;
-  function checkIn(){
-   if(document.visibilityState!=='visible'||pending)return;
-   const heartbeat=sentPageView;
-   sentPageView=true;
-   pending=true;
-   void fetch('/api/analytics/visit',{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page,heartbeat}),
-    keepalive:true,signal:AbortSignal.timeout(8000)
-   }).catch(()=>{}).finally(()=>{pending=false;});
-  }
-  checkIn();
-  document.addEventListener('visibilitychange',checkIn);
-  setInterval(checkIn,60_000);
- }
- if(document.prerendering)document.addEventListener('prerenderingchange',startVisits,{once:true});
- else startVisits();
+for(const node of document.querySelectorAll('[data-shared-plan]')){
+ const tier=tiers.find(plan=>String(plan.id)===node.closest('[data-tier-id]').dataset.tierId);
+ const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+ node.textContent={rate:tier.rate+'%',days:tier.days+' paydays',range:dollars.format(tier.min)+'–'+dollars.format(tier.max),referrals:tier.referrals+' required'}[node.dataset.sharedPlan];
 }
-
 let separate=true;
 let refreshCalculator;
 const policy=$('plan-policy');
 if ($('calc-tier')) {
  const picker=$('calc-tier'), input=$('amount'), range=$('amount-range');
+ for(const tier of tiers)picker.add(new Option('Plan '+tier.id+' · '+tier.rate+'% per payday',tier.id));
  const selected=()=>tiers[Number(picker.value)-1];
  const update=()=>calc(separate,selected());
  picker.onchange=()=>{
@@ -54,10 +41,6 @@ if(refreshCalculator||policy){
    (config.capOnBalance?'The daily cap uses the unlocked balance at the first withdrawal each UTC day.':'The daily cap uses recorded invested principal and resets at midnight UTC.');
  }).catch(()=>{});
 }
-const query=new URLSearchParams(location.search);
-const referral=query.get('r'), oldReferral=query.get('ref');
-if(referral&&/^[a-z0-9-]{3,80}$/i.test(referral))sessionStorage.setItem('apex-wallet-referral',referral);
-if(oldReferral&&/^0x[0-9a-f]{40}$/i.test(oldReferral))sessionStorage.setItem('apex-ref',oldReferral);
 if(page==='index'){
  const previous={portfolio:'/profile',referrals:'/referrals',deposit:'/deposit',plan:'/plan'};
  if(previous[location.hash.slice(1)])location.replace(previous[location.hash.slice(1)]+location.search);
