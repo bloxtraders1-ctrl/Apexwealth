@@ -23,7 +23,8 @@ async function run() {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.route(url => url.origin !== new URL(base).origin, route => route.abort());
-      await page.goto(base + '/en/');
+      await page.goto(base + '/');
+      await visible(page.locator('.video-modal-btn').first());
       await visible(page.locator('#modalCookie'));
       await page.locator('.cookies__accept-button').click();
       await hidden(page.locator('#modalCookie'));
@@ -104,6 +105,8 @@ async function run() {
     await page.locator('#auth-form').getByRole('button', { name: 'Sign up' }).click();
     await page.waitForURL(base + '/');
     assert.ok((await page.context().cookies()).some(cookie => cookie.name === 'apex_session' && cookie.httpOnly));
+    await visible(page.locator('a.topline__sign-in-button[href="/profile"]').first());
+    await visible(page.locator('a.topline__sign-up-button[href="/deposit"]').first());
     assert.equal((await page.goto(base + '/profile')).status(), 200);
     await page.goto(base + '/deposit');
     await visible(page.locator('dialog.wallet-dialog[open]'));

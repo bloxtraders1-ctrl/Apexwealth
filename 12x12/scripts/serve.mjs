@@ -6,17 +6,31 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {handleAPI} from '../gateway/api.mjs';
 import {assetPath,mime,walletRedirect} from '../gateway/paths.mjs';
+import {storefrontPath,storefrontRedirect} from '../gateway/storefront.mjs';
 import {runtimeConfig} from '../gateway/runtime-config.mjs';
 import {localDB} from '../gateway/local-db.mjs';
 import {openTurso} from '../gateway/turso-db.mjs';
 const flag=name=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:undefined;
 const root=path.resolve('dist');
+const storefront=path.resolve('preview/public');
 const remote=process.env.TURSO_DATABASE_URL||process.env.TURSO_AUTH_TOKEN;
 const DB=remote?await openTurso(process.env.TURSO_DATABASE_URL,process.env.TURSO_AUTH_TOKEN):
  localDB(process.env.APEX_DB_PATH||'.cashier/accounts.sqlite');
 const settings=runtimeConfig(process.env.APEX_CONFIG_JSON);
 const env={DB,settings,BASE_RPC_URL:process.env.BASE_RPC_URL,accountEnvironment:"selfhost",APEX_CASHIER_ADMIN_IDS:process.env.APEX_CASHIER_ADMIN_IDS};
 const port=Number(flag('--port')||process.env.PORT||3000);
+async function publicFile(name){
+ const candidates=name.endsWith('.png')?[name,name+'.webp']:[name];
+ for(const candidate of candidates){
+  try{return {name:candidate,data:await readFile(path.join(storefront,candidate))};}
+  catch(error){if(!['ENOENT','ENOTDIR','EISDIR'].includes(error.code))throw error;}
+ }
+ return null;
+}
+function sendFile(res,name,data){
+ res.writeHead(200,{'Content-Type':mime[name.split('.').at(-1)]||'application/octet-stream','X-Content-Type-Options':'nosniff'});
+ res.end(data);
+}
 http.createServer(async(req,res)=>{
  try{
   const origin=process.env.PUBLIC_ORIGIN||'http://'+req.headers.host;
@@ -36,9 +50,18 @@ http.createServer(async(req,res)=>{
    const session=await authenticate(request,env,user,'selfhost',req.socket.remoteAddress);
    const out=session instanceof Response?session:await (url.pathname.startsWith('/api/manual/')?manualCashier(request,env,session.user):handleAPI(request,env,session.user,session.mode));res.writeHead(out.status,Object.fromEntries(out.headers));res.end(Buffer.from(await out.arrayBuffer()));return;
   }
-  const redirect=walletRedirect(url);
+  const redirect=walletRedirect(url)||storefrontRedirect(url);
   if(redirect&&['GET','HEAD'].includes(req.method)){res.writeHead(302,{Location:redirect,'Cache-Control':'no-store'});res.end();return;}
-  const name=assetPath(decodeURIComponent(url.pathname));if(!/^\/(?:assets\/[a-z0-9_.\/-]+|[a-z0-9_-]+\.(?:html|css|json|js))$/i.test(name)||name.includes('..'))throw Error();
-  const data=await readFile(path.join(root,name));res.writeHead(200,{'Content-Type':mime[name.split('.').at(-1)]||'application/octet-stream','X-Content-Type-Options':'nosniff'});res.end(data);
+  const pathname=decodeURIComponent(url.pathname);
+  if(pathname.includes('..')||pathname.includes('\\')||pathname.includes('\0'))throw Error();
+  const publicName=storefrontPath(url,pathname);
+  if(publicName){
+   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,{Allow:'GET, HEAD'});res.end();return;}
+   const file=await publicFile(publicName);
+   if(file){sendFile(res,file.name,file.data);return;}
+  }
+  const name=assetPath(pathname);
+  if(!/^\/(?:assets\/[a-z0-9_.\/-]+|[a-z0-9_-]+\.(?:html|css|json|js))$/i.test(name))throw Error();
+  sendFile(res,name,await readFile(path.join(root,name)));
  }catch{res.writeHead(404);res.end('Page not found');}
 }).listen(port,flag('--host')||'0.0.0.0',()=>console.log('12x12 running at http://localhost:'+port));

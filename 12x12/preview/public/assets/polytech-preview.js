@@ -1,5 +1,26 @@
 (() => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  import('/cashier-api.js').then(({ api }) => api('status')).then(status => {
+    if (!status.signedIn) return;
+    const labels = {
+      en: ['Wallet', 'Profile'],
+      fr: ['Portefeuille', 'Profil'],
+      zh: ['钱包', '个人资料'],
+    };
+    const [wallet, profile] = labels[document.documentElement.lang] || labels.en;
+    for (const anchor of document.querySelectorAll('a[href="/register"][aria-description]')) {
+      anchor.href = anchor.classList.contains('topline__sign-up-button') ? '/deposit' : '/plan';
+      anchor.removeAttribute('aria-description');
+      const label = anchor.querySelector('.button__text');
+      if (anchor.pathname === '/deposit' && label) label.textContent = wallet;
+    }
+    for (const anchor of document.querySelectorAll('a.topline__sign-in-button[href="/login"]')) {
+      anchor.href = '/profile';
+      anchor.removeAttribute('aria-description');
+      const label = anchor.querySelector('.button__text');
+      if (label) label.textContent = profile;
+    }
+  }).catch(() => {});
   const consent = document.querySelector('#modalCookie');
   if (consent) {
     if (localStorage.getItem('polytech-preview-consent') !== 'accepted') consent.classList.remove('d-none');

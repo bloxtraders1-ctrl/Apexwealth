@@ -12,4 +12,8 @@ export function walletRedirect(url){
  target.searchParams.set('wallet',page==='/withdraw'||url.searchParams.get('wallet')==='withdraw'?'withdraw':'deposit');
  return target.pathname+target.search;
 }
-export const mime={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',json:'application/json',webp:'image/webp',svg:'image/svg+xml',woff2:'font/woff2',txt:'text/plain'};
+export const mime={
+ html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',json:'application/json',
+ gif:'image/gif',ico:'image/x-icon',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',svg:'image/svg+xml',
+ otf:'font/otf',ttf:'font/ttf',woff:'font/woff',woff2:'font/woff2',pdf:'application/pdf',mp4:'video/mp4',webm:'video/webm',txt:'text/plain'
+};

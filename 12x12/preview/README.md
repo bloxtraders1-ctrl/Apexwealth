@@ -1,10 +1,10 @@
 # Polytech public-site replica
 
-This branch imports the supplied 12x12 source and adds a separate, local-only preview. The original 12x12 app starts at `/`. The Polytech public replica starts at `/en/`, with French and Chinese at `/fr/` and `/zh/`.
+The Polytech public replica opens at `/` and `/en/`. French and Chinese are available at `/fr/` and `/zh/`. Existing 12x12 account, wallet, plan, and referral routes are served by the same app. Existing wallet and referral links to the old homepage continue to work.
 
 ## Run the preview
 
-From the project directory, run `npm ci` and then `node preview/server.mjs`. Open [the homepage](http://127.0.0.1:4191/en/) or [the screenshot comparison](http://127.0.0.1:4191/preview-report/). The server listens on loopback and starts 12x12 with a temporary SQLite database. Stopping the server removes that database. Set `PREVIEW_DB_PATH` to use a specific local SQLite file across preview restarts. Sign-in and account creation use the existing 12x12 routes.
+From the project directory, run `npm ci` and then `node preview/server.mjs`. Open [the homepage](http://127.0.0.1:4191/) or [the screenshot comparison](http://127.0.0.1:4191/preview-report/). The preview listens on loopback and starts 12x12 with a temporary SQLite database. Stopping it removes that database. Set `PREVIEW_DB_PATH` to use a specific local SQLite file across preview restarts. Sign-in and account creation use the existing 12x12 routes.
 
 The route inventory lists pages found through public navigation, localized variants, and asset responses. The comparison gallery preserves the screenshot pairs from the original visual matching pass. Its pixel statistics measure the initial visible viewport. Each gallery image opens at its original size.
 
