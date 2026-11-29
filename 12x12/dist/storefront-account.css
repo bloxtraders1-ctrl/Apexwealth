@@ -1,3 +1,5 @@
+@import url("/storefront-header.css");
+
 @font-face {
   font-family: 'Inter Tight';
   src: url('/assets/poly/fonts/InterTight-Regular.woff2') format('woff2');
@@ -36,37 +38,6 @@
 }
 
 body { accent-color: var(--accent); }
-
-.top {
-  position: relative;
-  z-index: 10;
-  background: #151515;
-  border-color: #2a2b25;
-}
-
-.top-inner {
-  min-height: 74px;
-  gap: clamp(12px, 3vw, 48px);
-}
-
-.top .brand, .top .account-nav > .plain, .top nav :is(a, button) {
-  color: var(--ink);
-  font-family: var(--display);
-}
-
-.top .brand { font-weight: 700; }
-
-.top nav :is(a, button) {
-  color: var(--muted);
-  padding-inline: 8px;
-}
-
-.top nav a:is(:hover, .active, [aria-current='page']) {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.top .account-nav { margin-inline-start: auto; }
 
 .primary, .muted-button, .top .account-nav > .plain,
 .top .wallet-trigger, .top .profile-trigger, .top .connect {
@@ -176,83 +147,9 @@ dialog::backdrop { background: rgb(12 12 10 / 77%); }
 .ledger-intro h1 { font-family: var(--display); font-weight: 700; }
 .ledger-lede p { max-width: 56ch; }
 .referral-hero, .feature-banner { background: var(--surface); }
-.storefront-menu-toggle { display: none; }
-
 @media (max-width: 760px) {
-  .top-inner.storefront-has-menu {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: center;
-    min-height: 68px;
-    gap: 8px;
-  }
-
-  .top-inner.storefront-has-menu > .brand {
-    grid-column: 1;
-    grid-row: 1;
-    gap: 5px;
-  }
-
-  .top-inner.storefront-has-menu > :is(.account-nav, .connect, .deposit-nav) {
-    grid-column: 2;
-    grid-row: 1;
-    margin: 0;
-    gap: 6px;
-  }
-
-  .storefront-menu-toggle {
-    display: grid;
-    place-items: center;
-    grid-column: 3;
-    grid-row: 1;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    background: var(--raised);
-    color: var(--ink);
-    font-size: 1.25rem;
-    line-height: 1;
-  }
-
-  .top-inner.storefront-has-menu > nav {
-    display: none;
-    position: absolute;
-    inset: calc(100% + 8px) 0 auto;
-    height: auto;
-    padding: 10px;
-    overflow: visible;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: var(--surface);
-    box-shadow: 0 16px 32px rgb(0 0 0 / 32%);
-  }
-
-  .top-inner.storefront-has-menu > nav[data-expanded] {
-    display: grid;
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    gap: 4px;
-  }
-
-  .top-inner.storefront-has-menu > nav a {
-    min-height: 44px;
-    padding: 8px 12px;
-    border-radius: 8px;
-  }
-
-  .top-inner.storefront-has-menu > nav a[aria-current='page'] {
-    background: var(--deep-accent);
-  }
-
   .top .wallet-trigger, .top .account-nav > :is(.plain, .primary) { padding-inline: 10px; }
-  .top .brand img { margin-inline-end: 0; }
-  .top .brand { font-size: 1.15rem; }
   dialog, dialog.wallet-dialog, dialog.support-dialog { border-radius: 18px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .storefront-menu-toggle { transition: none; }
 }
 
 .ledger-intro h1 span, .account-art h2 span { color: var(--accent); }
@@ -302,4 +199,72 @@ dialog.wallet-dialog::backdrop { background: rgb(11 11 10 / 76%); }
 @media (max-width: 760px) {
   .storefront-auth { display: block; }
   .storefront-auth .account-art { display: none; }
+}
+
+/* Inner pages carry the storefront artwork behind their headings. */
+body:has(> header.storefront-header):not([data-page='login'], [data-page='register']) {
+  position: relative;
+  isolation: isolate;
+}
+
+body:has(> header.storefront-header):not([data-page='login'], [data-page='register'])::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 74px 0 auto;
+  height: clamp(21rem, 37vw, 34rem);
+  background: linear-gradient(180deg, #111110 0%, transparent 26%, transparent 59%, #111110 100%),
+    url('/assets/poly/images/front/home/home-front-bg.png.webp') center 76% / cover no-repeat;
+  opacity: .5;
+  pointer-events: none;
+}
+
+body[data-page='manual-admin']:has(> header.storefront-header)::before,
+body[data-page='cashier-review']:has(> header.storefront-header)::before {
+  opacity: .26;
+}
+
+main.new-page:not(.storefront-auth) > :is(.page-heading, .page-banner, .cashier-intro) {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  min-height: 0;
+  margin-block: 0 clamp(24px, 4vw, 48px);
+  padding: clamp(44px, 7vw, 104px) 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+main.new-page:not(.storefront-auth) > :is(.page-heading, .page-banner, .cashier-intro) h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 6vw, 5.15rem);
+}
+
+main.new-page:not(.storefront-auth) > :is(.page-heading, .page-banner, .cashier-intro) h1 span {
+  color: var(--accent);
+}
+
+main.new-page:not(.storefront-auth) > :is(.page-heading, .page-banner, .cashier-intro) .secondary {
+  max-width: 54ch;
+  margin: 12px auto 0;
+  font-size: clamp(.95rem, 1.35vw, 1.125rem);
+}
+
+main.new-page:not(.storefront-auth) > :is(.page-heading, .page-banner, .cashier-intro) > :is(.muted-button, .cashier-state) {
+  margin: 0;
+  justify-self: center;
+}
+
+@media (max-width: 767px) {
+  body:has(> header.storefront-header):not([data-page='login'], [data-page='register'])::before {
+    inset-block-start: 70px;
+    background-position: center, center bottom;
+  }
+
+  main.new-page:not(.storefront-auth) > :is(.page-heading, .page-banner, .cashier-intro) {
+    gap: 10px;
+    padding-block-start: 44px;
+  }
 }

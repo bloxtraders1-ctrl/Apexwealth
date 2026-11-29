@@ -105,8 +105,19 @@ async function run() {
     await page.locator('#auth-form').getByRole('button', { name: 'Sign up' }).click();
     await page.waitForURL(base + '/');
     assert.ok((await page.context().cookies()).some(cookie => cookie.name === 'apex_session' && cookie.httpOnly));
-    await visible(page.locator('a.topline__sign-in-button[href="/profile"]').first());
-    await visible(page.locator('a.topline__sign-up-button[href="/deposit"]').first());
+    const header = page.locator('.storefront-header');
+    await visible(header.getByRole('link', { name: 'Profile' }));
+    assert.equal(await page.locator('a[href="/register"]').count(), 0);
+    assert.equal(await page.locator('a.home-front-start-investing-button').innerText(), 'View plans');
+    const accountLinks = header.getByRole('navigation', { name: 'Main navigation' });
+    for (const name of ['Home', 'Plans', 'Referrals', 'FAQ', 'Wallet']) {
+      await visible(accountLinks.getByRole('link', { name, exact: true }));
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
+    await header.getByRole('button', { name: 'Menu' }).click();
+    await visible(accountLinks.getByRole('link', { name: 'Referrals' }));
+    await page.keyboard.press('Escape');
+    await hidden(accountLinks);
     assert.equal((await page.goto(base + '/profile')).status(), 200);
     await page.goto(base + '/deposit');
     await visible(page.locator('dialog.wallet-dialog[open]'));

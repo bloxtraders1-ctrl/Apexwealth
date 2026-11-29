@@ -1,3 +1,5 @@
+@import url("/storefront-header.css");
+
 .topline .logo img, .footer .logo img, img[src="/assets/storefront-brand.svg"] {
   object-fit: contain;
   object-position: left center;
@@ -85,3 +87,34 @@ h1:is(.home-front-title, .agents-front-title, .strategy-front-info-title) {
 }
 
 .footer-bottom-link:hover { color: #c5ed47; }
+
+.home-front-partners-slider-title {
+  color: #e1e3d9;
+  opacity: 1;
+}
+
+.home-front-partners-slide-item {
+  min-height: 42px;
+  height: auto;
+  gap: 10px;
+  justify-content: center;
+}
+
+.home-front-partners-slide-item .image {
+  width: 36px;
+  height: 36px;
+  max-width: none;
+  flex: none;
+}
+
+.cashier-currency-ticker {
+  color: #f6f6f2;
+  font-size: .8rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+@media (max-width: 575px) {
+  .home-front-partners-slide-item .image { width: 30px; height: 30px; }
+  .home-front-partners-slide-item { gap: 6px; }
+}

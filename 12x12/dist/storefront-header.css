@@ -1,0 +1,204 @@
+/* The account menu uses the same layout on the storefront and account pages. */
+header.storefront-header {
+  position: relative;
+  z-index: 20;
+  color: #f6f6f2;
+  background: #151515;
+  border-bottom: 1px solid #2e2f27;
+}
+
+.storefront-header .top-inner {
+  width: min(1140px, calc(100% - 36px));
+  min-height: 74px;
+  height: auto;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 26px);
+  align-items: center;
+  padding: 0;
+}
+
+.storefront-header .brand {
+  margin: 0;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.storefront-header .brand img {
+  width: 128px;
+  height: auto;
+  margin: 0;
+  object-fit: contain;
+}
+
+.storefront-header .top-inner > nav {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: auto;
+  gap: 3px;
+  margin: 0;
+  max-width: none;
+}
+
+.storefront-header nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 0 12px;
+  color: #d5d6cb;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 16px;
+  white-space: nowrap;
+}
+
+.storefront-header nav a:is(:hover, .active, [aria-current='page']) {
+  color: #c5ed47;
+  background: #24291a;
+  text-decoration: none;
+}
+
+.storefront-header nav a.active::after { content: none; }
+
+.storefront-header :focus-visible {
+  outline: 2px solid #c5ed47;
+  outline-offset: 3px;
+}
+
+.storefront-header .account-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
+  margin: 0;
+}
+
+.storefront-header :is(.storefront-wallet-link, .storefront-profile-link) {
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 18px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.storefront-header .storefront-wallet-link {
+  background: #c5ed47;
+  color: #151711;
+}
+
+.storefront-header .storefront-profile-link {
+  color: #f6f6f2;
+  background: #262625;
+}
+
+.storefront-header .storefront-wallet-link:hover { background: #d8f684; }
+.storefront-header .storefront-profile-link:hover { color: #c5ed47; }
+
+.storefront-languages {
+  position: absolute;
+  left: calc(100% + 5px);
+}
+
+.storefront-languages summary {
+  min-height: 44px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  color: #d5d6cb;
+  cursor: pointer;
+}
+
+.storefront-languages summary:hover {
+  color: #c5ed47;
+  background: #24291a;
+}
+
+.storefront-languages > div {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  min-width: 72px;
+  padding: 5px;
+  border: 1px solid #41443a;
+  border-radius: 16px;
+  background: #191a17;
+}
+
+.storefront-header .storefront-menu-toggle { display: none; }
+
+@media (min-width: 1400px) {
+  .storefront-header .top-inner { width: min(1320px, calc(100% - 36px)); }
+}
+
+@media (max-width: 991px) {
+  .storefront-header .top-inner.storefront-has-menu {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    min-height: 70px;
+  }
+
+  .storefront-header .brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .storefront-header .brand img { width: clamp(88px, 29vw, 128px); }
+
+  .storefront-header .top-inner > :is(.account-nav, .connect, .deposit-nav) {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    gap: 6px;
+  }
+
+  .storefront-header .storefront-menu-toggle {
+    display: grid;
+    place-items: center;
+    grid-column: 3;
+    grid-row: 1;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: #242523;
+    border: 1px solid #41443a;
+    border-radius: 50%;
+    color: #f6f6f2;
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .storefront-header .top-inner.storefront-has-menu > nav {
+    position: absolute;
+    z-index: 1;
+    inset: calc(100% + 8px) 0 auto;
+    display: none;
+    padding: 10px;
+    max-width: none;
+    overflow: visible;
+    border: 1px solid #41443a;
+    border-radius: 20px;
+    background: #191a17;
+    box-shadow: 0 16px 32px rgb(0 0 0 / 35%);
+  }
+
+  .storefront-header .top-inner.storefront-has-menu > nav[data-expanded] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .storefront-languages, .storefront-languages > div { position: static; }
+  .storefront-header :is(.storefront-wallet-link, .storefront-profile-link) { padding-inline: 10px; }
+}
