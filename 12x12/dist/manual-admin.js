@@ -1,3 +1,4 @@
+import {mountUserActivity} from './admin-user-activity.js';
 import {mountSupport} from './support-ui.js';
 import {element,link} from './cashier-api.js';
 import {cashier,cents,when,assetLabel,statusLabel,field,button,notice,bindForm,submitButton,makeDetails,transactionLink,appendPager} from './manual-ui.js';
@@ -5,7 +6,7 @@ import {cashier,cents,when,assetLabel,statusLabel,field,button,notice,bindForm,s
 const root=document.getElementById('manual-admin');
 const view=element('section',null,'manual-view');
 const tabs=element('nav',null,'manual-tabs');
-const sections={deposit:'Deposit queue',withdrawal:'Withdrawal queue',users:'Users',support:'Support tickets',settings:'Networks and limits',paydays:'Payday exceptions'};
+const sections={deposit:'Deposit queue',withdrawal:'Withdrawal queue',users:'Users',activity:'User Activity',support:'Support tickets',settings:'Networks and limits',paydays:'Payday exceptions'};
 let options;
 
 async function start(){
@@ -28,6 +29,7 @@ async function open(section){
   }
   else if(section==='paydays')await showPaydaySkips(content);
   else if(section==='users')await users(content);
+  else if(section==='activity')await mountUserActivity(content);
   else if(section==='support')await mountSupport(content,{admin:true});
   else await queue(content,section,'open');
  }catch(error){content.replaceChildren(element('p',error.message,'wallet-feedback'));}

@@ -124,3 +124,18 @@
     width: calc(100% / 3);
   }
 }
+
+/* Keep the existing artwork inside its section as it follows the scroll. */
+[data-preview-motion] .storefront-parallax {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background-image: none;
+}
+.storefront-hero-artwork {
+  position: absolute;
+  z-index: -1;
+  inset: -24px 0 0;
+  background: url('/assets/poly/images/front/home/home-front-bg.png.webp') center bottom / cover no-repeat;
+  pointer-events: none;
+}

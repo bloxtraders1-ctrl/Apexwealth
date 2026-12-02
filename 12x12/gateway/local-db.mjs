@@ -67,5 +67,8 @@ export function localDB(file){
  if(!db.prepare("SELECT 1 FROM pragma_table_info('login_accounts') WHERE name='google_oidc_subject'").get()){
   db.exec('BEGIN;'+readFileSync('drizzle/0020_google_login.sql','utf8')+'COMMIT;');
  }
+ if(!db.prepare("SELECT 1 FROM pragma_table_info('login_accounts') WHERE name='created_at'").get()){
+  db.exec('BEGIN;'+readFileSync('drizzle/0021_account_created_at.sql','utf8')+'COMMIT;');
+ }
  return {prepare(s){const st=db.prepare(s);return {bind(...a){return {first:()=>st.get(...a),all:()=>({results:st.all(...a)}),run:()=>({meta:{changes:st.run(...a).changes}})};}};}};
 }

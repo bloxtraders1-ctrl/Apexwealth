@@ -100,7 +100,7 @@ function showMetrics(data){
  },({conditions})=>{
   if(!conditions.motion)return;
   const timeline=gsap.timeline({
-   defaults:{duration:conditions.desktop?0.62:0.37,ease:'power2.out'},
+   defaults:{duration:conditions.desktop?0.48:0.29,ease:'power2.out'},
    onComplete:()=>media.revert()
   });
   const restore=[];
@@ -114,11 +114,11 @@ function showMetrics(data){
     target.classList.remove('affiliate-motion-number');
    });
    if(value){
-    const count={current:0};
+    const count={current:Math.floor(value*0.6)};
     timeline.to(count,{current:value,onUpdate:()=>{display.textContent=format(Math.round(count.current));}},index*0.045);
    }
   }
-  timeline.from('.affiliate-metrics .panel',{y:conditions.desktop?15:6,opacity:0.78,
+  timeline.from('.affiliate-metrics .panel',{y:conditions.desktop?18:6,opacity:0.86,
    stagger:conditions.desktop?0.075:0.035,clearProps:'opacity,transform'},0);
   return ()=>restore.forEach(reset=>reset());
  });

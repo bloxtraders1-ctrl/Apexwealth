@@ -49,6 +49,12 @@ Register that origin followed by `/api/auth/google/callback` as an authorized re
 
 SQLite and Turso apply migration `0020_google_login.sql` at startup. For a Worker using D1, apply it with your backend's normal database migration workflow. To connect an existing 12x12 account, log in with its password and select **Connect Google** in Profile. Google uses the existing account ID once linked.
 
+### User Activity and live support
+
+Open **User Activity** in `/admin/cashier` to search and view customer records. Access uses the same server-side administrator list as cashier review. SQLite and Turso apply migration `0021_account_created_at.sql` at startup. For D1, apply it through the existing migration workflow before deploying the updated Worker. The migration records signup timestamps for new accounts. Older records display **Not recorded** when the original account table had no signup timestamp.
+
+The customer pages use the Text chat loader at `dist/assets/customer-chat.js`. Each customer footer links directly to the supplied Text chat if the widget is unavailable. Configure the permitted website domains in the Text dashboard and test both the widget and the direct link from the deployment URL. The administrator support inbox still contains existing ticket history.
+
 ## Maintain existing Base vault receipts
 
 1. Open /operator.html using the operator's own Base wallet. Deploy a vault or attach an existing compatible vault. The operator pays Base gas in ETH.

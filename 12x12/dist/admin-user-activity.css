@@ -1,0 +1,90 @@
+.user-activity { min-width: 0; }
+.user-activity h3 { margin: 1rem 0; overflow-wrap: anywhere; }
+.activity-controls, .activity-pager {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: end;
+ gap: .75rem;
+ margin-block: 1rem;
+}
+.activity-controls .manual-field { flex: 1 1 9.5rem; margin: 0; }
+.activity-controls .primary { padding-inline: 1.1rem; }
+.activity-controls .field { width: 100%; min-width: 0; }
+.activity-controls input[type='date'] { color-scheme: dark; }
+.activity-pager { align-items: center; }
+.activity-account-link {
+ text-align: start;
+ min-height: 44px;
+ max-width: 100%;
+ overflow-wrap: anywhere;
+}
+.activity-metrics {
+ display: grid;
+ grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr));
+ gap: .75rem;
+ margin-block: 1rem;
+}
+.activity-metrics > div { padding: 1rem; }
+.activity-metrics dt { color: var(--muted); }
+.activity-metrics dd {
+ margin: .35rem 0 0;
+ color: var(--accent);
+ font-size: 1.4rem;
+ font-variant-numeric: tabular-nums;
+ overflow-wrap: anywhere;
+}
+.activity-empty { padding: 1rem; }
+.activity-table-wrap { min-width: 0; }
+.activity-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.activity-table caption {
+ text-align: start;
+ font-weight: 650;
+ padding: .9rem 1rem;
+}
+.activity-table :is(th,td) {
+ border-top: 1px solid var(--line);
+ padding: .7rem .9rem;
+ text-align: start;
+ vertical-align: top;
+ overflow-wrap: anywhere;
+}
+.activity-table th { color: var(--muted); font-size: .9rem; }
+.activity-status {
+ display: inline-block;
+ border: 1px solid var(--line);
+ border-radius: var(--control-radius);
+ background: var(--inset);
+ padding: .15rem .45rem;
+}
+.activity-status:is([data-status='funded'], [data-status='approved'], [data-status='completed']) {
+ color: var(--accent);
+ background: var(--deep-accent);
+}
+.activity-status:is([data-status='rejected'], [data-status='cancelled']) { color: var(--danger); }
+@media (max-width: 700px) {
+ .activity-table { display: block; }
+ .activity-table caption { display: block; }
+ .activity-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+ }
+ .activity-table tbody, .activity-table tr { display: block; }
+ .activity-table tbody tr { border-top: 1px solid var(--line); padding: .55rem 0; }
+ .activity-table td {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: .55rem;
+  align-items: center;
+  border: 0;
+  padding: .3rem .65rem;
+ }
+ .activity-table td::before {
+  content: attr(data-label);
+  color: var(--muted);
+  font-size: .85rem;
+ }
+}
+.activity-table caption { caption-side: top; }

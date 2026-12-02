@@ -1,3 +1,4 @@
+import {userActivity} from './admin-user-activity.mjs';
 import {walletAccounts} from './wallet-accounts.mjs';
 import {supportTickets} from './support.mjs';
 import {assets,normalizeAddress,normalizeTx,parseDecimal,formatDecimal,spotPrice,supportsWithdrawal} from './manual-assets.mjs';
@@ -170,6 +171,8 @@ export async function manualCashier(req,env,user,{price=spotPrice,clock=()=>Math
      kind,status,status,network,network,search,search,search,search,search,cursor,cursor,cursor,last);
     return json({rows});
    }
+   if(route==='admin/activity/users')return json(await userActivity({read,all}).users(url.searchParams));
+   if(route==='admin/activity/user')return json(await userActivity({read,all}).user(url.searchParams));
    if(route==='admin/users'){
     const search=(url.searchParams.get('q')||'').trim().slice(0,120);
     const after=(url.searchParams.get('after')||'').slice(0,180);

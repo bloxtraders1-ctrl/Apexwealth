@@ -733,3 +733,86 @@ test('support tickets are private, accept idempotent replies, and appear in the 
  assert.equal((await t.call('support/reply',{id:crypto.randomUUID(),ticketId:ticket.id,message:'Thanks, I found it.'})).code,200);
  assert.equal((await t.call(thread)).ticket.answered,0);
 });
+
+test('admin activity reports ledger totals and direct referrals without granting customer access',async()=>{
+ const t=setup({controlDbTime:true});
+ const monday=Date.parse('2026-12-07T12:10:00Z')/1000;
+ t.tick(monday-1_795_500_000);
+ assert.equal((await t.configure()).code,200);
+ for(const [username,id,email,sponsor] of [
+  ['sponsor',other,'sponsor@example.test',null],
+  ['funded-member',investor,'funded@example.test',other],
+  ['registered-member','unfunded','unfunded@example.test',other]
+ ]){
+  t.raw('INSERT INTO login_accounts(username,id,salt,verifier,email,referred_by) VALUES(?,?,?,?,?,?)',
+   username,id,'salt','verifier',email,sponsor).run();
+ }
+ const approved=await t.deposit('100',hash('1'));
+ assert.equal((await t.approve(approved)).code,200);
+ assert.equal((await t.approve(approved)).code,200);
+ const pending=await t.deposit('60',hash('2'));
+ const rejected=await t.deposit('50',hash('3'));
+ assert.equal((await t.review(rejected.id,'rejectDeposit')).code,200);
+ const request={id:crypto.randomUUID(),plan:1,amount:'25'};
+ assert.equal((await t.call('invest',request)).code,200);
+ assert.equal((await t.call('invest',request)).code,200);
+ const withdrawal=await t.quote('withdrawal','2');
+ assert.equal(withdrawal.code,200);
+ assert.equal((await t.call('submit',{id:withdrawal.id})).code,200);
+
+ const list=(q,user=admin)=>t.call('admin/activity/users?'+new URLSearchParams({q}),null,user);
+ const view=(id,tab='overview',filters={},user=admin)=>t.call('admin/activity/user?'+new URLSearchParams({id,view:tab,...filters}),null,user);
+ for(const tab of ['overview','affiliates','deposits','investments','withdrawals']){
+  assert.equal((await view(investor,tab,{},investor)).code,403);
+  assert.equal((await view(investor,tab,{},null)).code,401);
+ }
+ assert.equal((await list('sponsor',investor)).code,403);
+ assert.equal((await view('unknown')).code,404);
+ assert.deepEqual((await list('FUNDED@example.test')).rows.map(row=>row.id),[investor,'unfunded']);
+ assert.deepEqual((await list('funded-member')).rows.map(row=>row.id),[investor]);
+ assert.deepEqual((await list(other)).rows.map(row=>row.id),[other]);
+ assert.deepEqual((await list('%')).rows,[]);
+
+ const overview=await view(investor);
+ assert.equal(overview.account.created_at,monday);
+ assert.equal(overview.account.referrer_id,other);
+ assert.equal(overview.referrer.email,'sponsor@example.test');
+ assert.equal(overview.totals.approved_deposits,10000);
+ assert.equal(overview.totals.completed_withdrawals,0);
+ assert.equal(overview.totals.balance,7275);
+ assert.ok(!Object.hasOwn(overview.account,'verifier'));
+
+ const deposits=await view(investor,'deposits');
+ assert.deepEqual(deposits.totals,{approved_amount:10000,approved_count:1,pending_count:1,rejected_count:1});
+ assert.deepEqual((await view(investor,'deposits',{status:'pending'})).rows.map(row=>row.id),[pending.id]);
+ assert.deepEqual((await view(investor,'deposits',{status:'rejected'})).rows.map(row=>row.id),[rejected.id]);
+ assert.equal(deposits.rows.find(row=>row.id===approved.id).approved_at,monday);
+ assert.equal(deposits.rows.find(row=>row.id===pending.id).approved_at,null);
+ assert.equal((await view(investor,'deposits',{from:'2026-12-08'})).totals.approved_amount,0);
+ assert.equal((await view(investor,'deposits',{from:'2026-02-30'})).code,400);
+ assert.equal((await view(investor,'deposits',{status:'sent'})).code,400);
+ assert.equal((await view(investor,'deposits',{offset:20})).rows.length,0);
+ assert.equal((await view(investor,'withdrawals')).rows[0].status,'pending');
+ await t.review(withdrawal.id,'approveWithdrawal');
+ await t.review(withdrawal.id,'completeManualWithdrawal',{tx:hash('f')});
+ assert.equal((await view(investor)).totals.completed_withdrawals,200);
+ assert.equal((await view(investor,'withdrawals',{status:'completed'})).rows[0].id,withdrawal.id);
+
+ const [{rows:[plan]},affiliates]=await Promise.all([view(investor,'investments'),view(other,'affiliates')]);
+ assert.equal(plan.status,'active');
+ assert.equal(plan.credits,0);
+ assert.equal(plan.next_credit_at,monday+86400);
+ const funded=affiliates.rows.find(row=>row.id===investor);
+ assert.deepEqual([funded.status,funded.approved_deposits,funded.first_investment,funded.commissions],
+  ['funded',10000,2500,300]);
+ assert.deepEqual((await view(other,'affiliates',{status:'unfunded'})).rows.map(row=>row.id),['unfunded']);
+
+ t.tick(86400);
+ assert.equal((await view(other)).totals.referral_commissions,325);
+ assert.equal((await view(other,'affiliates',{status:'funded'})).rows[0].commissions,325);
+ assert.equal((await view(investor,'investments')).rows[0].credits,300);
+ t.tick(20*86400);
+ const [completed]= (await view(investor,'investments',{status:'completed'})).rows;
+ assert.equal(completed.credits,3600);
+ assert.equal(completed.next_credit_at,null);
+});

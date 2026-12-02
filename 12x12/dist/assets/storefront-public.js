@@ -223,16 +223,6 @@
     }
   }
 
-  for (const placeholder of document.querySelectorAll('[data-cfemail]')) {
-    const encoded = placeholder.dataset.cfemail;
-    if (!/^(?:[a-f0-9]{2}){2,}$/i.test(encoded)) continue;
-    const [key, ...bytes] = encoded.match(/../g).map(value => Number.parseInt(value, 16));
-    const email = new TextDecoder().decode(Uint8Array.from(bytes, value => value ^ key));
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) continue;
-    const link = placeholder.closest('a');
-    if (link) link.href = 'mailto:' + email;
-    placeholder.textContent = email;
-  }
 
   const helpSearch = document.querySelector('.help-top-search-form');
   const helpInput = helpSearch?.querySelector('input');

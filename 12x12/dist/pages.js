@@ -47,7 +47,6 @@ if(page==='index'){
  if($('metrics'))renderMetrics();
 }
 fillIcons();
-void import('./support-launcher.js');
 if(page==='cashier-review')await import('./review.js');
 await import('./account-nav.js');
 if(page==='plan')await import('./plan-access.js');
