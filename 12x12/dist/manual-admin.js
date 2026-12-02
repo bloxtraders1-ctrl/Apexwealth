@@ -95,6 +95,7 @@ function auditDetails(id){
 
 function reviewButtons(row,controls,article,actions,onReviewed){
  const feedback=notice();
+ feedback.dataset.tone='error';
  const buttons=[];
  for(const [action,label,note] of actions){
   buttons.push(button(label,async()=>{
@@ -124,36 +125,6 @@ function fillRequestDetails(details,row,option,kind,openUser){
     :[['Transfer index',row.transfer_index],['Confirmations',row.confirmations]]),
    ['Quote expires',when(row.expires)],['Submitted',when(row.created)],['Updated',when(row.updated)],['Review notes',row.note]]),
   button('View user',openUser),auditDetails(row.id));
-}
-
-function depositEvidenceForm(row,option,after){
- const details=element('details',null,'manual-action');
- details.append(element('summary','Verify deposit'));
- const form=element('form',null,'manual-form');
- const withIndex=option.token||!['ethereum','base','bsc','tron','xrpl'].includes(option.network);
- form.append(element('p','Open the transaction in the explorer and enter the values shown for the successful transfer. Confirm the transfer belongs to this depositor.','secondary'),
-  makeDetails([['Quoted network',option.network],['Receiving address',element('code',row.address)],['Expected amount',row.crypto+' '+option.symbol],
-   ['Token contract',option.token||'Native asset'],['Transaction',transactionLink(option,row.tx)],['Quote expires',when(row.expires)]]));
- const observedNetwork=field(form,'Verified network',{required:true,spellcheck:false,placeholder:option.network});
- const address=field(form,'Verified receiving address',{required:true,maxLength:120,spellcheck:false});
- const crypto=field(form,'Received crypto amount',{required:true,inputMode:'decimal'});
- const token=option.token?field(form,'Verified token contract',{required:true,maxLength:120,spellcheck:false}):null;
- const confirmations=field(form,'Confirmations',{type:'number',min:row.required_confirmations,step:1,required:true});
- const index=withIndex?field(form,'Transfer or output index',{type:'number',min:0,step:1,required:true}):null;
- const paidAt=field(form,'Block time (UTC)',{type:'datetime-local',step:1,required:true});
- const success=field(form,'I verified that the transaction succeeded',{type:'checkbox',required:true});
- const ownershipVerified=field(form,'I verified that the depositor sent this transfer',{type:'checkbox',required:true});
- const note=field(form,'Review note',{tag:'textarea',required:true,minLength:5,maxLength:1000});
- const submit=submitButton(form,'Approve verified deposit'),feedback=notice();
- form.append(feedback);
- bindForm(form,submit,feedback,async()=>{
-  await after(await cashier('admin/review',{id:row.id,action:'approve',network:observedNetwork.value.trim().toLowerCase(),
-   address:address.value.trim(),crypto:crypto.value.trim(),token:token?.value.trim(),
-   confirmations:Number(confirmations.value),index:index?Number(index.value):undefined,
-   paidAt:Math.floor(Date.parse(paidAt.value+'Z')/1000),success:success.checked,ownershipVerified:ownershipVerified.checked,note:note.value}));
- });
- details.append(form);
- return details;
 }
 
 function payoutForm(row,option,after){
@@ -218,14 +189,12 @@ async function queue(content,kind,scope,last,criteria={}){
    if(row.status==='pending'){
     const badge=element('span',statusLabel(row.status),'cashier-request-status');
     badge.dataset.status=row.status;
-    controls.append(badge);
-    reviewButtons(row,controls,article,[['rejectDeposit','Reject','Deposit rejected by cashier.']],reload);
-    const verification=depositEvidenceForm(row,option,result=>{
-     verification.remove();
-     showDecision(result.status,true);
+    const decisions=element('div',null,'deposit-decisions');
+    controls.append(badge,decisions);
+    reviewButtons(row,decisions,article,[['approve','Approve'],['rejectDeposit','Reject']],result=>{
      fillRequestDetails(details,{...row,...result},option,kind,openUser);
+     showDecision(result.status,true);
     });
-    article.append(verification);
    }else showDecision(row.status);
   }else{
    const badge=element('span',statusLabel(row.status),'cashier-request-status');

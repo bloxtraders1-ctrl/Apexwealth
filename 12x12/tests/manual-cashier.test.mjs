@@ -56,7 +56,7 @@ function setup({controlDbTime=false}={}){
  };
  const attest=(quote,kwargs={})=>({success:true,ownershipVerified:true,network:quote.network,address:quote.address,crypto:quote.crypto,
   token:quote.option.token,confirmations:4,paidAt:now,index:3,note:'Verified transfer in explorer',...kwargs});
- const approve=(quote,kwargs={})=>call('admin/review',{id:quote.id,action:'approve',...attest(quote,kwargs)},admin);
+ const approve=quote=>call('admin/review',{id:quote.id,action:'approve'},admin);
  const deposit=async(amount='100',tx=hash('1'),user=investor)=>{
   const q=await quote('deposit',amount,user);assert.equal(q.code,200);
   const r=await call('submit',{id:q.id,tx},user);assert.equal(r.code,200);
@@ -68,7 +68,7 @@ function setup({controlDbTime=false}={}){
   loseResponse:(statement='INSERT INTO manual_payments')=>{interrupted=statement;},tick:seconds=>now+=seconds};
 }
 
-test('manual deposit approval requires transfer evidence and credits exactly once',async()=>{
+test('one-click approval uses the saved deposit and credits exactly once',async()=>{
  const t=setup();
  assert.equal((await t.quote()).code,409);
  assert.equal((await t.call('admin/options',null,null)).code,401);
@@ -77,34 +77,31 @@ test('manual deposit approval requires transfer evidence and credits exactly onc
  assert.equal((await t.call('options')).options.some(x=>Object.hasOwn(x,'address')),false);
  assert.equal((await t.quote('deposit','11.99')).code,400);
  const one=await t.deposit();
- const action={id:one.id,action:'approve',amount:999999,confirmations:999,index:99};
+ const action={id:one.id,action:'approve'};
  assert.equal(one.minimum_confirmations,3);
  assert.equal((await t.call('wallet')).balance,0);
  assert.equal((await t.call('history?kind=deposit',null,other)).rows.length,0);
  assert.equal((await t.call('admin/review',action,other)).code,403);
  assert.equal((await t.call('admin/review',action,admin,'https://outside.example')).code,403);
- assert.equal((await t.call('admin/review',action,admin)).code,400);
- assert.equal((await t.approve(one,{crypto:'99'})).code,409);
- assert.equal((await t.approve(one,{network:'base'})).code,400);
- assert.equal((await t.approve(one,{address:destination})).code,400);
- assert.equal((await t.approve(one,{token:destination})).code,400);
- assert.equal((await t.approve(one,{ownershipVerified:false})).code,400);
- assert.equal((await t.approve(one,{confirmations:2})).code,400);
+ assert.equal((await t.call('admin/review',{...action,id:'invalid'},admin)).code,400);
  assert.throws(()=>t.raw("UPDATE manual_payments SET status='approved',transfer_index=3,confirmations=4,credit=amount WHERE id=?",one.id).run(),/manual approval evidence required/);
 
- const [first,retry]=await Promise.all([t.approve(one,{amount:999999}),t.approve(one)]);
+ const [first,retry]=await Promise.all([
+  t.call('admin/review',{...action,amount:999999,tx:hash('f'),confirmations:999,index:99},admin),t.approve(one)
+ ]);
  assert.deepEqual(retry,first);
  assert.equal(first.code,200);
  assert.equal(first.status,'approved');
- assert.equal(first.confirmations,4);
- assert.equal(first.transfer_index,3);
- assert.equal(first.note,'Verified transfer in explorer');
+ assert.equal(first.confirmations,null);
+ assert.equal(first.transfer_index,null);
+ assert.equal(t.raw('SELECT tx FROM manual_payments WHERE id=?',one.id).first().tx,hash('1'));
  assert.equal((await t.call('wallet')).balance,10000);
 
  const replay=await t.deposit('100',hash('1'),other);
- assert.match((await t.approve(replay)).error,/already recorded/i);
+ assert.match((await t.approve(replay)).error,/hash has already been used/i);
  assert.equal((await t.call('wallet',null,other)).balance,0);
- assert.equal(t.raw('SELECT COUNT(*) AS total FROM confirmed_cashier_activity').first().total,1);
+ assert.deepEqual(t.events().map(row=>[row.event,row.n]),[['credit',1]]);
+ assert.equal(t.raw('SELECT COUNT(*) AS total FROM confirmed_cashier_activity').first().total,0);
  const audit=await t.call('admin/audit?id='+one.id,null,admin);
  assert.equal(audit.rows.length,2);
  assert.equal(audit.rows[1].actor,admin);
@@ -113,8 +110,7 @@ test('manual deposit approval requires transfer evidence and credits exactly onc
  assert.ok(payment.timeline.every(step=>!('actor' in step)&&!('detail' in step)));
  assert.ok(!(await t.call('profile/history',null,other)).rows.some(row=>row.id===one.id));
  assert.deepEqual(JSON.parse(audit.rows[1].detail).evidence,{
-  verification:'manual',network:one.network,address:one.address,token:one.option.token,crypto:one.crypto,confirmations:4,
-  paidAt:one.created,success:true,ownershipVerified:true
+  verification:'cashier',decision:'received'
  });
  assert.equal((await t.call('admin/audit?id='+one.id)).code,403);
  assert.throws(()=>t.raw('UPDATE manual_ledger SET delta=0').run(),/immutable ledger/);
@@ -148,31 +144,31 @@ test('receiving addresses import atomically with admin permissions and preserve 
  assert.equal(bnbQuote.address,address);
  for(const [q,tx] of [[xrpQuote,'ab'.repeat(32)],[bnbQuote,hash('b')]]){
   assert.equal((await t.call('submit',{id:q.id,tx})).code,200);
-  assert.equal((await t.approve(q,{confirmations:6,index:undefined})).transfer_index,-1);
+  assert.equal((await t.approve(q)).status,'approved');
  }
  assert.equal((await t.call('wallet')).balance,2400);
 });
 
-test('deposit approval requires verified evidence and credits once after an interrupted response',async()=>{
+test('deposit approval credits once after an interrupted response',async()=>{
  const t=setup();await t.configure();
  const q=await t.deposit();
  const shortcut={id:q.id,action:'approveManualDeposit'};
  assert.equal((await t.call('admin/review',shortcut,other)).code,403);
  assert.equal((await t.call('admin/review',shortcut,admin)).code,400);
- assert.throws(()=>t.raw(`UPDATE manual_payments SET status='approved',credit=amount,
-  evidence='{"verification":"cashier","decision":"received"}' WHERE id=?`,q.id).run(),/manual approval evidence required/);
+ assert.throws(()=>t.raw(`UPDATE manual_payments SET status='approved',credit=amount,tx=?,
+  evidence='{"verification":"cashier","decision":"received"}' WHERE id=?`,hash('f'),q.id).run(),/manual approval evidence required/);
  assert.equal((await t.call('wallet')).balance,0);
  t.loseResponse('UPDATE manual_payments SET status=');
  assert.equal((await t.approve(q)).code,503);
  const approved=await t.approve(q);
  assert.equal(approved.status,'approved');
- assert.equal(approved.confirmations,4);
- assert.equal(approved.transfer_index,3);
+ assert.equal(approved.confirmations,null);
+ assert.equal(approved.transfer_index,null);
  assert.deepEqual(await t.approve(q),approved);
  assert.equal((await t.review(q.id,'rejectDeposit')).code,409);
  assert.equal((await t.call('wallet')).balance,10000);
  const audit=(await t.call('admin/audit?id='+q.id,null,admin)).rows;
- assert.equal(JSON.parse(audit.at(-1).detail).evidence.verification,'manual');
+ assert.equal(JSON.parse(audit.at(-1).detail).evidence.verification,'cashier');
  const pending=await t.deposit('100',hash('5'));
  const results=await Promise.all([t.approve(pending),t.review(pending.id,'rejectDeposit')]);
  assert.deepEqual(results.map(result=>result.code).sort(),[200,409]);
@@ -211,14 +207,15 @@ test('cashier records an external payout using only its ID and cannot approve or
  assert.deepEqual(t.events().map(row=>[row.event,row.n]),[['credit',1],['payout',2],['reserve',2]]);
 });
 
-test('indexed transfers are unique and historical approvals protect the whole hash',async()=>{
+test('one-click approval rejects hashes already used by indexed and cashier decisions',async()=>{
  const t=setup();await t.configure();t.fundBasis();
  const first=await t.deposit();
- assert.equal((await t.approve(first)).code,200);
+ t.raw(`UPDATE manual_payments SET status='approved',credit=amount,confirmations=?,transfer_index=?,evidence=? WHERE id=?`,
+  4,3,JSON.stringify({verification:'manual',...t.attest(first)}),first.id).run();
  const replay=await t.deposit('200',hash('1'),other);
  assert.equal((await t.approve(replay)).code,409);
  assert.equal(t.raw('SELECT COUNT(*) AS total FROM confirmed_cashier_activity WHERE id=?',first.id).first().total,1);
- assert.equal((await t.approve(replay,{index:4})).code,200);
+ assert.equal((await t.call('wallet',null,other)).balance,0);
 
  const manual=await t.deposit('100',hash('3'));
  const duplicate=await t.deposit('100',hash('3'),other);
@@ -229,12 +226,6 @@ test('indexed transfers are unique and historical approvals protect the whole ha
  await t.review(payout.id,'approveWithdrawal');
  assert.equal((await t.review(payout.id,'sent',{tx:hash('3'),index:3})).code,409);
  assert.equal((await t.review(payout.id,'sent',{tx:hash('4'),index:4})).status,'sent');
-
- const historical=await t.deposit('100',hash('9'));
- t.raw('DROP TRIGGER manual_deposit_evidence_guard').run();
- t.raw("UPDATE manual_payments SET status='approved',credit=amount,evidence=? WHERE id=?",JSON.stringify({verification:'manual'}),historical.id).run();
- const historicReplay=await t.deposit('100',hash('9'),other);
- assert.match((await t.approve(historicReplay,{index:7})).error,/hash has already been used/i);
 });
 
 test('withdrawals enforce balance and investment cap, are retryable, and never refund after broadcast begins',async()=>{
@@ -293,14 +284,13 @@ test('approval races and simultaneous reservations write only the winning ledger
  assert.equal((await t.call('wallet')).balance,10000);
 });
 
-test('deposit review may occur later if the transfer landed before expiry',async()=>{
+test('cashier can approve a submitted deposit after quote expiry',async()=>{
  const t=setup();await t.configure();t.fundBasis();
  const old=await t.deposit();
  const expired=await t.quote('withdrawal','1');
  t.tick(601);
- assert.equal((await t.approve(old)).code,409);
- assert.equal((await t.approve(old,{paidAt:old.created-1})).code,409);
- assert.equal((await t.approve(old,{paidAt:old.expires})).code,200);
+ assert.equal((await t.approve(old)).code,200);
+ assert.equal((await t.approve(expired)).code,404);
  assert.equal((await t.call('submit',{id:expired.id})).code,409);
  assert.equal((await t.call('submit',{id:expired.id},other)).code,404);
  assert.equal((await t.call('submit',{id:expired.id},investor,'https://outside.example')).code,403);
@@ -666,14 +656,14 @@ test('signup attribution holds across sessions and unlocks plans at five and ten
  assert.equal((await t.call('affiliate',null,other)).totalDaily,275);
 });
 
-test('deposit rejection records a reason and the cashier without crediting',async()=>{
+test('one-click rejection records the cashier without a reason or a credit',async()=>{
  const t=setup();await t.configure();
  const deposit=await t.deposit();
- const request={id:deposit.id,action:'rejectDeposit',note:'Deposit amount did not match.'};
+ const request={id:deposit.id,action:'rejectDeposit'};
  assert.equal((await t.call('admin/review',request)).code,403);
  const rejected=await t.call('admin/review',request,admin);
  assert.equal(rejected.status,'rejected');
- assert.equal(rejected.note,request.note);
+ assert.equal(rejected.note,null);
  assert.equal(rejected.confirmations,null);
  assert.deepEqual(await t.call('admin/review',request,admin),rejected);
  assert.equal((await t.approve(deposit)).code,409);

@@ -46,6 +46,7 @@
 .cashier-request{padding:clamp(.9rem,2vw,1.35rem)}
 .cashier-request-heading,.cashier-request-controls{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
 .cashier-request-heading{justify-content:space-between}
+.deposit-decisions{display:flex;gap:.65rem}
 .cashier-request-heading h3{font-variant-numeric:tabular-nums}
 .cashier-request-status{font-size:.875rem;color:#c9d9eb}
 .cashier-request-status[data-status="approved"]{color:#8af0bd}

@@ -5,9 +5,8 @@ import {assets,normalizeAddress,normalizeTx,parseDecimal,formatDecimal,spotPrice
 import {check} from './chain.mjs';
 
 const defaults={min_deposit:1200,max_deposit:250000,min_withdraw:1,max_withdraw:250000,withdrawal_fee:0,confirmations:6};
+const depositDecisions={approve:'approved',rejectDeposit:'rejected'};
 const transitions={
- approve:['deposit','pending','approved'],
- rejectDeposit:['deposit','pending','rejected'],
  process:['withdrawal','pending','processing'], broadcast:['withdrawal','processing','broadcasting'],
  approveWithdrawal:['withdrawal','pending','broadcasting'],
  sent:['withdrawal','broadcasting','sent'], complete:['withdrawal','sent','completed'],
@@ -30,6 +29,7 @@ const messages=[
  ['manual quote expired','The quote expired. Get a new withdrawal quote.'],
  ['manual_unique_transfer','This blockchain transfer is already recorded.'],
  ['manual hash already recorded','This transaction hash has already been used on this network.'],
+ ['manual transfer required','The request needs a transaction ID to complete this decision.'],
  ['manual approval evidence required','The cashier must record valid transfer evidence before approving.'],
  ['manual_payments.network, manual_payments.tx','This blockchain transfer is already recorded.'],
  ['manual transfer already recorded by vault','This transfer belongs to the existing Base vault.'],
@@ -337,9 +337,25 @@ export async function manualCashier(req,env,user,{price=spotPrice,clock=()=>Math
    return json({id:row.id,status:'cancelled'});
   }
   if(route==='admin/review'){
+   const action=body.action;
+   if(Object.hasOwn(depositDecisions,action)){
+    check(typeof body.id==='string'&&identity.test(body.id),'Enter a valid deposit ID.');
+    const status=depositDecisions[action];
+    const approved=status==='approved';
+    const evidence=approved?JSON.stringify({verification:'cashier',decision:'received'}):null;
+    const note=approved?'Cashier recorded the deposit received.':null;
+    // The saved network, hash, and amount drive the transition. Database
+    // triggers record the ledger credit and audit event in this same write.
+    await run(`UPDATE manual_payments SET status=?,updated=?,actor=?,credit=CASE WHEN ? THEN amount END,evidence=?,note=?
+     WHERE id=? AND kind='deposit' AND status='pending'`,status,now,user,Number(approved),evidence,note,body.id);
+    const saved=await read('SELECT id,kind,status,updated,note,confirmations,transfer_index FROM manual_payments WHERE id=?',body.id);
+    check(saved,'Request not found.',404);
+    check(saved.kind==='deposit','This action does not apply to the request.',409);
+    check(saved.status===status,'This request has already moved to another status.',409);
+    return depositDecision(saved);
+   }
    const row=await read(rowDetails+' WHERE p.id=?',body.id);
    check(row,'Request not found.',404);
-   const action=body.action;
    if(action==='reconcile'){
     check(row.kind==='withdrawal'&&['broadcasting','sent'].includes(row.status),'This payout is outside reconciliation.',409);
     const note=reviewNote(body.note);
@@ -350,10 +366,8 @@ export async function manualCashier(req,env,user,{price=spotPrice,clock=()=>Math
    const [kind,from,to]=transitions[action];
    const locking=action==='broadcast'||action==='approveWithdrawal';
    check(row.kind===kind,'This action does not apply to the request.',409);
-   const depositReview=kind==='deposit';
-   if(depositReview&&row.status===to)return depositDecision(row);
    const note=action==='completeManualWithdrawal'?'Cashier recorded the payout sent.':reviewNote(body.note);
-   let tx=row.tx,index=row.transfer_index,evidence=null,confirmations=row.confirmations,credit=row.credit;
+   let tx=row.tx,index=row.transfer_index,evidence=null,confirmations=row.confirmations;
    if(action==='sent'){
     tx=normalizeTx(row.network,body.tx);
     index=transferIndex(row,body.index);
@@ -367,16 +381,6 @@ export async function manualCashier(req,env,user,{price=spotPrice,clock=()=>Math
     evidence={verification:'cashier',decision:'sent'};
     confirmations=null;
    }
-   if(action==='approve'){
-    evidence=verifyEvidence(body,row,now);
-    check(body.ownershipVerified===true,'Confirm that the depositor sent this transfer.');
-    check(evidence.paidAt>=row.quote_created&&evidence.paidAt<=row.expires,
-     'Payment is outside the quote window. Reconcile the transfer before crediting it.',409);
-    evidence.ownershipVerified=true;
-    index=transferIndex(row,body.index);
-    confirmations=evidence.confirmations;
-    credit=row.amount;
-   }
    if(action==='complete'){
     const lock=await read("SELECT created FROM manual_audit WHERE request_id=? AND event='broadcasting' ORDER BY seq DESC LIMIT 1",row.id);
     check(lock&&body.paidAt>=lock.created,'The payout block time predates the broadcast lock.',409);
@@ -388,15 +392,13 @@ export async function manualCashier(req,env,user,{price=spotPrice,clock=()=>Math
     check(row.tx===tx&&row.transfer_index===index,'The request already has different transfer details.',409);
     return json({id:row.id,status:row.status});
    }
-   const changed=await run(`UPDATE manual_payments SET status=?,updated=?,actor=?,tx=?,transfer_index=?,confirmations=?,credit=?,evidence=?,note=?
-    WHERE id=? AND status=?`,to,now,user,tx,index,confirmations,credit,evidence?JSON.stringify(evidence):null,note,row.id,expected);
+   const changed=await run(`UPDATE manual_payments SET status=?,updated=?,actor=?,tx=?,transfer_index=?,confirmations=?,evidence=?,note=?
+    WHERE id=? AND status=?`,to,now,user,tx,index,confirmations,evidence?JSON.stringify(evidence):null,note,row.id,expected);
    if(changed.meta.changes!==1){
     const latest=await read('SELECT id,status,tx,transfer_index,updated,note,confirmations FROM manual_payments WHERE id=?',row.id);
     if(locking&&latest?.status===to)return json({id:row.id,status:to,alreadyLocked:true});
     check(latest?.status===to&&latest.tx===tx&&latest.transfer_index===index,'This request has already moved to another status.',409);
-    if(depositReview)return depositDecision(latest);
    }
-   if(depositReview)return depositDecision({id:row.id,status:to,updated:now,note,confirmations,transfer_index:index});
    return json({id:row.id,status:to});
   }
   return json({error:'Unknown cashier action.'},404);
