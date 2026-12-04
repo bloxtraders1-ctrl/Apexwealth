@@ -6,7 +6,7 @@ import {cashier,cents,when,assetLabel,statusLabel,field,button,notice,bindForm,s
 const root=document.getElementById('manual-admin');
 const view=element('section',null,'manual-view');
 const tabs=element('nav',null,'manual-tabs');
-const sections={deposit:'Deposit queue',withdrawal:'Withdrawal queue',users:'Users',activity:'User Activity',support:'Support tickets',settings:'Networks and limits',paydays:'Payday exceptions'};
+const sections={deposit:'Deposit queue',withdrawal:'Withdrawal queue',users:'Users',activity:'User Activity',announcements:'Announcements',support:'Support tickets',settings:'Networks and limits',paydays:'Payday exceptions'};
 let options;
 
 async function start(){
@@ -30,10 +30,61 @@ async function open(section){
   else if(section==='paydays')await showPaydaySkips(content);
   else if(section==='users')await users(content);
   else if(section==='activity')await mountUserActivity(content);
+  else if(section==='announcements')await showAnnouncementManager(content);
   else if(section==='support')await mountSupport(content,{admin:true});
   else await queue(content,section,'open');
  }catch(error){content.replaceChildren(element('p',error.message,'wallet-feedback'));}
 }
+async function showAnnouncementManager(content){
+ let {announcement}=await cashier('admin/announcement');
+ const form=element('form',null,'manual-form panel');
+ const message=field(form,'Announcement message',{tag:'textarea',rows:4,maxLength:600,required:true});
+ const submit=submitButton(form,'Publish announcement');
+ const feedback=notice();
+ form.append(feedback);
+ const current=element('section',null,'panel manual-card');
+ const remove=button('Remove announcement',async()=>{
+  remove.disabled=true;
+  submit.disabled=true;
+  feedback.textContent='';
+  try{
+   const result=await cashier('admin/announcement',{action:'clear',id:announcement.id});
+   update(result.announcement);
+   feedback.dataset.tone='success';
+   feedback.textContent='Announcement removed.';
+  }catch(error){
+   feedback.dataset.tone='error';
+   feedback.textContent=error.message;
+  }finally{
+   remove.disabled=false;
+   submit.disabled=false;
+  }
+ });
+ function render(){
+  current.replaceChildren(element('h3','Current announcement'));
+  if(!announcement){current.append(element('p','No active announcement.','secondary'));return;}
+  current.append(makeDetails([['Message',announcement.message],['Published',when(announcement.published_at)]]),remove);
+ }
+ function update(value){
+  announcement=value;
+  render();
+  window.dispatchEvent(new Event('12x12-announcement-changed'));
+ }
+ bindForm(form,submit,feedback,async()=>{
+  remove.disabled=true;
+  try{
+   const result=await cashier('admin/announcement',{action:'publish',message:message.value});
+   update(result.announcement);
+   message.value='';
+   feedback.textContent='Announcement published.';
+  }finally{remove.disabled=false;}
+ });
+ content.replaceChildren(element('h2','Announcements'),
+  element('p','The active announcement appears on the website for signed-in users. Publishing a new one replaces the current banner.','secondary'),
+  form,current);
+ render();
+}
+
 async function showPaydaySkips(content){
  const {today,rows}=await cashier('admin/payday-skips');
  const form=element('form',null,'panel manual-form payday-form');
@@ -117,7 +168,8 @@ function fillRequestDetails(details,row,option,kind,openUser){
  details.replaceChildren(element('summary','Details'),
   makeDetails([['Request ID',row.id],['User ID',row.user_id],['Account login',row.username],
    ['Coin and network',assetLabel(option)],['Expected crypto',row.crypto+' '+option.symbol],['Fee',cents(row.fee)],
-   ['USD '+(kind==='deposit'?'credit':'deduction'),cents(row.amount+row.fee)],
+   [kind==='deposit'?'Requested USD':'USD deduction',cents(row.amount+row.fee)],
+   ...(kind==='deposit'&&row.status==='approved'?[['Credited USD',cents(row.credit)]]:[]),
    [row.rate_source+' rate',row.rate+' USD / '+option.symbol],['Address',element('code',row.address)],
    ['Token contract',option.token||'Native asset'],['Transaction',transactionLink(option,row.tx)],
    ...(['approved','completed'].includes(row.status)&&row.confirmations==null
@@ -125,6 +177,22 @@ function fillRequestDetails(details,row,option,kind,openUser){
     :[['Transfer index',row.transfer_index],['Confirmations',row.confirmations]]),
    ['Quote expires',when(row.expires)],['Submitted',when(row.created)],['Updated',when(row.updated)],['Review notes',row.note]]),
   button('View user',openUser),auditDetails(row.id));
+}
+
+function lowerDepositForm(row,after){
+ const details=element('details',null,'manual-action');
+ const form=element('form',null,'manual-form');
+ const credit=field(form,'USD to credit',{type:'number',min:0.01,max:(row.amount-1)/100,step:0.01,required:true});
+ const reason=field(form,'Reason shown in deposit history',{tag:'textarea',maxLength:1000,required:true});
+ const submit=submitButton(form,'Credit lower amount');
+ const feedback=notice();
+ form.append(feedback);
+ bindForm(form,submit,feedback,async()=>{
+  const result=await cashier('admin/review',{id:row.id,action:'approvePartialDeposit',credit:credit.value,reason:reason.value});
+  after(result);
+ });
+ details.append(element('summary','Approve lower amount'),form);
+ return details;
 }
 
 function payoutForm(row,option,after){
@@ -191,10 +259,14 @@ async function queue(content,kind,scope,last,criteria={}){
     badge.dataset.status=row.status;
     const decisions=element('div',null,'deposit-decisions');
     controls.append(badge,decisions);
-    reviewButtons(row,decisions,article,[['approve','Approve'],['rejectDeposit','Reject']],result=>{
+    const afterReview=result=>{
+     lowerApproval?.remove();
      fillRequestDetails(details,{...row,...result},option,kind,openUser);
      showDecision(result.status,true);
-    });
+    };
+    const lowerApproval=row.amount>1?lowerDepositForm(row,afterReview):null;
+    reviewButtons(row,decisions,article,[['approve','Approve'],['rejectDeposit','Reject']],afterReview);
+    if(lowerApproval)article.append(lowerApproval);
    }else showDecision(row.status);
   }else{
    const badge=element('span',statusLabel(row.status),'cashier-request-status');

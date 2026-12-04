@@ -61,6 +61,7 @@ if(nav){
    if(!form)for(const a of nav.querySelectorAll('a'))a.search='?next='+encodeURIComponent(location.pathname+location.search);
    return;
   }
+  void import('./announcement.js').then(({startAnnouncements})=>startAnnouncements()).catch(()=>{});
   const logout=element('button','Log out','muted-button');
   logout.onclick=async()=>{logout.disabled=true;try{await api('logout',{});setKey('');location.assign('/login');}catch{logout.textContent='Retry logout';logout.disabled=false;}};
   const accountMenu=element('details',null,'account-menu');

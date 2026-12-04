@@ -16,6 +16,7 @@
       }
     });
     if (signedIn) {
+      void import('/announcement.js').then(({ startAnnouncements }) => startAnnouncements()).catch(() => {});
       const { showStorefrontAccount } = await import('/storefront-account.js');
       showStorefrontAccount();
     }

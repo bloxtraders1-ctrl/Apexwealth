@@ -1,4 +1,5 @@
 import {check} from './chain.mjs';
+import {directReferralsCte,directReferralTotals} from './referrals.mjs';
 
 const pageSize=20;
 const accountIds=`SELECT id FROM login_accounts
@@ -63,16 +64,17 @@ export function userActivity({read,all}){
    check(account,'Cashier user not found.',404);
 
    if(view==='overview'){
-    const [totals,referrer]=await Promise.all([
+    const [totals,referrer,referrals]=await Promise.all([
      read(`SELECT
       (SELECT COALESCE(SUM(delta),0) FROM wallet_cash_journal WHERE user_id=?1) AS balance,
       (SELECT COALESCE(SUM(delta),0) FROM manual_ledger WHERE user_id=?1 AND event='credit') AS approved_deposits,
       (SELECT COALESCE(SUM(amount),0) FROM manual_payments WHERE user_id=?1 AND kind='withdrawal' AND status='completed') AS completed_withdrawals,
       (SELECT COALESCE(SUM(w.amount),0) FROM withdrawals w JOIN receipts r ON r.id=w.receipt WHERE r.user_id=?1 AND w.stage='paid') AS base_withdrawals,
       (SELECT COALESCE(SUM(delta),0) FROM wallet_plan_credits WHERE user_id=?1 AND event='referral reward') AS referral_commissions`,id),
-     account.referrer_id?read('SELECT id,username,email FROM login_accounts WHERE id=?',account.referrer_id):null
+     account.referrer_id?read('SELECT id,username,email FROM login_accounts WHERE id=?',account.referrer_id):null,
+     directReferralTotals(read,id)
     ]);
-    return {account,totals,referrer};
+    return {account,totals,referrer,referrals};
    }
 
    const args=[id,from,until,status,pageSize+1,offset];
@@ -80,12 +82,8 @@ export function userActivity({read,all}){
    const limit='ORDER BY created DESC,id DESC LIMIT ?5 OFFSET ?6';
 
    if(view==='affiliates'){
-    const rows=await all(`WITH funded AS (
-     SELECT DISTINCT investor FROM wallet_funded_referrals WHERE sponsor=?1
-    ), direct AS (
-     SELECT id FROM login_accounts WHERE referred_by=?1
-     UNION SELECT investor FROM funded
-    ), affiliates AS (
+    const [rows,referrals]=await Promise.all([
+     all(directReferralsCte+`, affiliates AS (
      SELECT d.id,a.username,a.email,a.created_at AS created,w.display_name,
       CASE WHEN f.investor IS NULL THEN 'unfunded' ELSE 'funded' END AS status
      FROM direct d LEFT JOIN funded f ON f.investor=d.id
@@ -101,15 +99,19 @@ export function userActivity({read,all}){
      ) ORDER BY created LIMIT 1) AS first_investment,
      (SELECT COALESCE(SUM(c.delta),0) FROM wallet_plan_credits c JOIN wallet_plans p ON p.id=c.request_id
       WHERE c.user_id=?1 AND c.event='referral reward' AND p.sponsor=?1 AND p.user_id=selected.id) AS commissions
-    FROM selected ORDER BY created DESC,id DESC`,...args);
-    return {account,...page(rows,offset)};
+    FROM selected ORDER BY created DESC,id DESC`,...args),
+     directReferralTotals(read,id)
+    ]);
+    return {account,referrals,...page(rows,offset)};
    }
 
    if(view==='deposits'){
     const [rows,totals]=await Promise.all([
      all(`WITH deposits AS (
       SELECT p.id,p.amount,p.status,p.created,p.tx,q.asset,q.crypto,q.network,
-       CASE WHEN p.status='approved' THEN p.updated END AS approved_at
+       CASE WHEN p.status='approved' THEN p.updated END AS approved_at,
+       CASE WHEN p.status='approved' THEN p.credit END AS credit,
+       CASE WHEN p.status='approved' AND p.credit<p.amount THEN p.note END AS adjustment_reason
       FROM manual_payments p JOIN manual_quotes q ON q.id=p.id WHERE p.user_id=?1 AND p.kind='deposit'
      ) SELECT * FROM deposits WHERE ${rowFilter} ${limit}`,...args),
      read(`SELECT COALESCE(SUM(CASE WHEN p.status='approved' THEN l.delta END),0) AS approved_amount,

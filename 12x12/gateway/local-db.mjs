@@ -70,5 +70,19 @@ export function localDB(file){
  if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='manual_verified_deposit_only'").get()){
   db.exec('BEGIN;'+readFileSync('drizzle/0022_one_click_deposit_review.sql','utf8')+'COMMIT;');
  }
+ const partialCreditsInstalled=db.prepare("SELECT 1 FROM sqlite_master WHERE name='manual_transition_guard' AND instr(sql,'credited_cents')>0");
+ if(!partialCreditsInstalled.get()){
+  db.exec('BEGIN IMMEDIATE;');
+  try{
+   if(!partialCreditsInstalled.get())db.exec(readFileSync('drizzle/0023_partial_deposit_credits.sql','utf8'));
+   db.exec('COMMIT;');
+  }catch(error){
+   db.exec('ROLLBACK;');
+   throw error;
+  }
+ }
+ if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='site_announcement'").get()){
+  db.exec(readFileSync('drizzle/0024_site_announcement.sql','utf8'));
+ }
  return {prepare(s){const st=db.prepare(s);return {bind(...a){return {first:()=>st.get(...a),all:()=>({results:st.all(...a)}),run:()=>({meta:{changes:st.run(...a).changes}})};}};}};
 }

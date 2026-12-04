@@ -1,6 +1,6 @@
 import {percentageOfCents,tiers} from '../dist/tiers.js';
 import {referralRates} from '../dist/referral.js';
-import {canRefer,resolveReferrer} from './referrals.mjs';
+import {canRefer,resolveReferrer,directReferralsCte,directReferralTotals} from './referrals.mjs';
 import {check} from './chain.mjs';
 import {parseDecimal} from './manual-assets.mjs';
 
@@ -26,6 +26,23 @@ export function walletAccounts({read,all,run,user,now,separate}){
   check(amount>0n&&amount<=100000000n,'Enter a valid USD amount.');
   return Number(amount);
  };
+ async function directReferralPage(before){
+   const offset=Number(before||0);
+   check(Number.isSafeInteger(offset)&&offset>=0,'Invalid referral page.');
+   const pageSize=20;
+   const rows=await all(directReferralsCte+`SELECT CASE
+     WHEN length(trim(w.display_name))>0 AND instr(w.display_name,'@')=0 THEN w.display_name
+     WHEN a.username<>a.id AND instr(a.username,'@')=0 THEN a.username
+     ELSE NULL
+    END AS username, f.investor IS NOT NULL AS funded
+    FROM direct d LEFT JOIN funded f ON f.investor=d.id
+    LEFT JOIN login_accounts a ON a.id=d.id LEFT JOIN wallet_profiles w ON w.user_id=d.id
+    ORDER BY a.created_at DESC,d.id DESC LIMIT ?2 OFFSET ?3`,user,pageSize+1,offset);
+   return {
+    rows:rows.slice(0,pageSize).map(({username,funded})=>({username,funded:Boolean(funded)})),
+    next:rows.length>pageSize?offset+pageSize:null
+   };
+ }
  async function sponsorship(invite){
    const existing=await read('SELECT sponsor FROM wallet_plans WHERE user_id=? ORDER BY created,id LIMIT 1',user);
    const baseFirst=await read(`SELECT sponsor.user_id AS sponsor
@@ -62,11 +79,12 @@ export function walletAccounts({read,all,run,user,now,separate}){
    return {userId:user,name:settings?.display_name||(login?.username!==user?login?.username:null)||'12x12 member',
     email:login?.email||null,balance:wallet,referrals:fundedReferrals,referralEligible:eligible,nextCredit};
   },
+  directReferralPage,
   async affiliateDashboard(){
    const today=Math.floor(now/86400);
    const firstDay=today-89;
-   const [eligible,funded,totals,days]=await Promise.all([
-    referralEligible(user),referrals(),
+   const [eligible,{total,funded},totals,days,directReferrals]=await Promise.all([
+    referralEligible(user),directReferralTotals(read,user),
     read(`SELECT
      COALESCE(SUM(first_reward),0) AS first,
      COALESCE(SUM(daily_reward*credits_due),0) AS daily,
@@ -82,9 +100,11 @@ export function walletAccounts({read,all,run,user,now,separate}){
       WHERE s.sponsor=? AND s.at<=? AND s.at/86400>=? AND p.daily_reward>0
     )
     SELECT dates.day,COALESCE(SUM(rewards.first),0) AS first,COALESCE(SUM(rewards.daily),0) AS daily
-    FROM dates LEFT JOIN rewards ON dates.day=rewards.day GROUP BY dates.day ORDER BY dates.day`,firstDay,today,user,now,user,now,firstDay)
+    FROM dates LEFT JOIN rewards ON dates.day=rewards.day GROUP BY dates.day ORDER BY dates.day`,firstDay,today,user,now,user,now,firstDay),
+    directReferralPage(0)
    ]);
-   return {referralId:eligible?user:null,funded,totalFirst:totals.first,totalDaily:totals.daily,activePlans:totals.active,days};
+   return {referralId:eligible?user:null,funded,totalReferrals:total,directReferrals,
+    totalFirst:totals.first,totalDaily:totals.daily,activePlans:totals.active,days};
   },
   async rename(value){
    const name=typeof value==='string'?value.trim().normalize('NFC'):'';
@@ -137,11 +157,12 @@ export function walletAccounts({read,all,run,user,now,separate}){
    check(Number.isSafeInteger(offset)&&offset>=0,'Invalid history page.');
    const rows=await all(`WITH cash_entries AS (
     SELECT p.id,p.kind,p.status,p.amount,p.created,q.network,q.address,p.tx,q.fee,q.asset,p.note,NULL AS plan,
-      q.crypto,q.rate_source,q.rate,p.confirmations,p.updated
+      q.crypto,q.rate_source,q.rate,p.confirmations,p.updated,
+      CASE WHEN p.kind='deposit' AND p.status='approved' THEN p.credit END AS credit
      FROM manual_payments p JOIN manual_quotes q ON q.id=p.id WHERE p.user_id=?
-    UNION ALL SELECT id,'Base receipt',stage,amount/10000.0,created,'Base',receiver,tx,0,'usdc-base',NULL,plan_id,NULL,NULL,NULL,NULL,NULL FROM receipts WHERE user_id=?
+    UNION ALL SELECT id,'Base receipt',stage,amount/10000.0,created,'Base',receiver,tx,0,'usdc-base',NULL,plan_id,NULL,NULL,NULL,NULL,NULL,NULL FROM receipts WHERE user_id=?
     UNION ALL SELECT w.id,'Base withdrawal',w.stage,w.amount/10000.0,w.created,'Base',COALESCE(w.destination,r.payout),
-      NULL,0,'usdc-base',NULL,r.plan_id,NULL,NULL,NULL,NULL,NULL FROM withdrawals w JOIN receipts r ON r.id=w.receipt WHERE r.user_id=?
+      NULL,0,'usdc-base',NULL,r.plan_id,NULL,NULL,NULL,NULL,NULL,NULL FROM withdrawals w JOIN receipts r ON r.id=w.receipt WHERE r.user_id=?
    ), plan_entries(id,kind,status,amount,created,network,address,tx,fee,asset,note,plan,crypto,rate_source,rate,confirmations,updated) AS (
     SELECT id,'investment',CASE WHEN credits_due=days THEN 'matured' ELSE 'active' END,
      amount,created,NULL,NULL,NULL,0,NULL,NULL,plan_id,NULL,NULL,NULL,NULL,NULL FROM wallet_plan_schedule WHERE user_id=?
@@ -155,7 +176,7 @@ export function walletAccounts({read,all,run,user,now,separate}){
     UNION ALL SELECT p.id,'daily referral reward','credited',p.daily_reward,d.at,NULL,NULL,NULL,
       0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL FROM wallet_plans p JOIN wallet_plan_paydays d ON d.id=p.id
      WHERE d.sponsor=? AND d.at<=unixepoch() AND p.daily_reward>0
-   ) SELECT * FROM cash_entries UNION ALL SELECT * FROM plan_entries ORDER BY created DESC,id DESC,kind LIMIT 51 OFFSET ?`,user,user,user,user,user,user,user,user,offset);
+   ) SELECT * FROM cash_entries UNION ALL SELECT plan_entries.*,NULL AS credit FROM plan_entries ORDER BY created DESC,id DESC,kind LIMIT 51 OFFSET ?`,user,user,user,user,user,user,user,user,offset);
    const page=rows.slice(0,50);
    const payments=page.filter(row=>row.kind==='deposit'||row.kind==='withdrawal');
    if(payments.length){

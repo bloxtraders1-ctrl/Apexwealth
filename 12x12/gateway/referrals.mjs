@@ -11,3 +11,15 @@ export async function resolveReferrer(read,investor,{referral,legacyReferral}){
  const receipt=await read("SELECT user_id FROM receipts WHERE receiver=? COLLATE NOCASE AND stage='active'",legacyReferral);
  return receipt?.user_id!==investor?receipt?.user_id||null:null;
 }
+
+export const directReferralsCte=`WITH funded AS (
+ SELECT DISTINCT investor FROM wallet_funded_referrals WHERE sponsor=?1
+), direct AS (
+ SELECT id FROM login_accounts WHERE referred_by=?1 AND id<>?1
+ UNION SELECT investor FROM funded WHERE investor<>?1
+)`;
+
+export function directReferralTotals(read,id){
+ return read(directReferralsCte+`SELECT COUNT(*) AS total,COUNT(f.investor) AS funded
+  FROM direct d LEFT JOIN funded f ON f.investor=d.id`,id);
+}

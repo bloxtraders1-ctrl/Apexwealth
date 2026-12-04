@@ -15,7 +15,7 @@ function setup({controlDbTime=false}={}){
  let now=1_795_500_000;
  const sqlite=controlDbTime?new DatabaseSync(':memory:'):null;
  if(sqlite){
-  sqlite.function('unixepoch',()=>now);
+  sqlite.function('unixepoch',()=>BigInt(now));
   for(const file of readdirSync('drizzle').filter(name=>name.endsWith('.sql')).sort()){
    sqlite.exec(readFileSync('drizzle/'+file,'utf8'));
   }
@@ -115,6 +115,52 @@ test('one-click approval uses the saved deposit and credits exactly once',async(
  assert.equal((await t.call('admin/audit?id='+one.id)).code,403);
  assert.throws(()=>t.raw('UPDATE manual_ledger SET delta=0').run(),/immutable ledger/);
  assert.throws(()=>t.raw('DELETE FROM manual_audit').run(),/immutable audit/);
+});
+
+test('partial deposit approvals credit the adjusted amount once and share the reason with its owner',async()=>{
+ const t=setup();await t.configure();
+ const quote=await t.deposit('500');
+ const reason='Received 495 USDC.';
+ const body={id:quote.id,action:'approvePartialDeposit',credit:'495',reason};
+ const decide=(change={},user=admin)=>t.call('admin/review',{...body,...change},user);
+ assert.equal((await decide({},investor)).code,403);
+ for(const invalid of [{credit:'0'},{credit:'500'},{credit:'501'},{credit:'495.001'},{reason:'   '}]){
+  assert.equal((await decide(invalid)).code,400);
+ }
+ assert.throws(()=>t.raw(`UPDATE manual_payments SET status='approved',credit=49500,note=?,
+  evidence='{"verification":"cashier","decision":"received"}' WHERE id=?`,reason,quote.id).run(),/manual credit mismatch/);
+ assert.equal((await t.call('wallet')).balance,0);
+ t.loseResponse('UPDATE manual_payments SET status=');
+ assert.equal((await decide()).code,503);
+ const saved=await decide();
+ assert.equal(saved.code,200);
+ assert.equal(saved.credit,49500);
+ assert.equal(saved.note,reason);
+ assert.deepEqual(await decide(),saved);
+ assert.equal((await decide({credit:'494'})).code,409);
+ assert.equal((await decide({reason:'Different reason'})).code,409);
+ assert.equal((await t.approve(quote)).code,409);
+ assert.equal((await t.review(quote.id,'rejectDeposit')).code,409);
+ assert.equal((await t.call('wallet')).balance,49500);
+ assert.deepEqual(t.events().map(row=>[row.event,row.n]),[['credit',1]]);
+ const {rows:[deposit]}=await t.call('history?kind=deposit');
+ const {rows:[history]}=await t.call('profile/history');
+ for(const row of [deposit,history]){
+  assert.equal(row.amount,50000);
+  assert.equal(row.credit,49500);
+  assert.equal(row.note,reason);
+ }
+ assert.deepEqual((await t.call('profile/history',null,other)).rows,[]);
+ const activity=await t.call('admin/activity/user?id='+investor+'&view=deposits',null,admin);
+ assert.equal(activity.totals.approved_amount,49500);
+ assert.deepEqual([activity.rows[0].amount,activity.rows[0].credit,activity.rows[0].adjustment_reason],[50000,49500,reason]);
+ const duplicate=await t.deposit('500',hash('1'),other);
+ assert.match((await decide({id:duplicate.id})).error,/hash has already been used/i);
+ assert.equal((await t.call('wallet',null,other)).balance,0);
+ const competing=await t.deposit('500',hash('2'));
+ const results=await Promise.all([t.approve(competing),decide({id:competing.id})]);
+ assert.deepEqual(results.map(row=>row.code).sort(),[200,409]);
+ assert.equal((await t.call('wallet')).balance,49500+results.find(row=>row.code===200).credit);
 });
 
 test('receiving addresses import atomically with admin permissions and preserve configured limits',async()=>{
@@ -796,6 +842,16 @@ test('admin activity reports ledger totals and direct referrals without granting
  assert.deepEqual([funded.status,funded.approved_deposits,funded.first_investment,funded.commissions],
   ['funded',10000,2500,300]);
  assert.deepEqual((await view(other,'affiliates',{status:'unfunded'})).rows.map(row=>row.id),['unfunded']);
+ assert.deepEqual(affiliates.referrals,{total:2,funded:1});
+ assert.deepEqual((await view(other)).referrals,affiliates.referrals);
+ const customer=await t.call('affiliate',null,other);
+ assert.equal(customer.totalReferrals,2);
+ assert.equal(customer.funded,1);
+ assert.deepEqual(customer.directReferrals.rows,[
+  {username:'registered-member',funded:false},{username:'funded-member',funded:true}
+ ]);
+ assert.equal(customer.directReferrals.next,null);
+ assert.deepEqual((await t.call('affiliate/referrals?user='+other)).rows,[]);
 
  t.tick(86400);
  assert.equal((await view(other)).totals.referral_commissions,325);
@@ -805,4 +861,53 @@ test('admin activity reports ledger totals and direct referrals without granting
  const [completed]= (await view(investor,'investments',{status:'completed'})).rows;
  assert.equal(completed.credits,3600);
  assert.equal(completed.next_credit_at,null);
+});
+
+
+test('the referral dashboard paginates its own referrals and filters private account identifiers',async()=>{
+ const t=setup({controlDbTime:true});
+ for(let i=0;i<22;i++){
+  const id='signup-'+String(i).padStart(2,'0');
+  t.raw('INSERT INTO login_accounts(username,id,salt,verifier,email,referred_by) VALUES(?,?,?,?,?,?)',
+   i===21?id:'member-'+i,id,'salt','verifier',id+'@example.test',other).run();
+ }
+ t.raw("INSERT INTO wallet_profiles VALUES (?,?)",'signup-21','private@example.test').run();
+ const first=await t.call('affiliate',null,other);
+ assert.equal(first.totalReferrals,22);
+ assert.equal(first.funded,0);
+ assert.equal(first.directReferrals.rows.length,20);
+ assert.deepEqual(first.directReferrals.rows[0],{username:null,funded:false});
+ assert.equal(first.directReferrals.next,20);
+ const next=await t.call('affiliate/referrals?offset=20',null,other);
+ assert.deepEqual(next.rows,[{username:'member-1',funded:false},{username:'member-0',funded:false}]);
+ assert.equal(next.next,null);
+ assert.equal((await t.call('affiliate/referrals?offset=-1',null,other)).code,400);
+ assert.equal((await t.call('affiliate/referrals?offset=20',null,null)).code,401);
+});
+
+test('announcements are private, admin-managed, and replaceable without clearing a newer post',async()=>{
+ const t=setup();
+ const manage=(body,user=admin,origin)=>t.call('admin/announcement',body,user,origin);
+ assert.equal((await t.call('announcement',null,null)).code,401);
+ assert.equal((await t.call('announcement')).announcement,null);
+ const draft={action:'publish',message:'Schedule update.\nCheck your profile.'};
+ assert.equal((await manage(draft,investor)).code,403);
+ assert.equal((await manage(draft,admin,'https://outside.example')).code,403);
+ assert.equal((await manage({action:'publish',message:'  '})).code,400);
+ assert.equal((await manage({action:'publish',message:'x'.repeat(601)})).code,400);
+ const first=(await manage(draft)).announcement;
+ assert.equal(first.message,draft.message);
+ assert.deepEqual((await t.call('announcement',null,other)).announcement,first);
+ assert.deepEqual((await manage(null)).announcement,first);
+ assert.deepEqual(Object.keys(first).sort(),['id','message','published_at']);
+ assert.equal((await t.call('announcement',null,null)).code,401);
+ const replacement=(await manage({action:'publish',message:'The schedule has changed.'})).announcement;
+ assert.notEqual(replacement.id,first.id);
+ assert.deepEqual((await t.call('announcement')).announcement,replacement);
+ assert.equal((await manage({action:'clear',id:first.id})).code,409);
+ assert.deepEqual((await t.call('announcement')).announcement,replacement);
+ assert.equal((await manage({action:'clear',id:replacement.id},investor)).code,403);
+ assert.deepEqual(await manage({action:'clear',id:replacement.id}),{code:200,announcement:null});
+ assert.deepEqual(await manage({action:'clear',id:replacement.id}),{code:200,announcement:null});
+ assert.equal((await t.call('announcement')).announcement,null);
 });

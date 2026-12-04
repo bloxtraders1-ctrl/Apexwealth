@@ -5,7 +5,7 @@ import {assets,normalizeAddress,normalizeTx,parseDecimal,formatDecimal,spotPrice
 import {check} from './chain.mjs';
 
 const defaults={min_deposit:1200,max_deposit:250000,min_withdraw:1,max_withdraw:250000,withdrawal_fee:0,confirmations:6};
-const depositDecisions={approve:'approved',rejectDeposit:'rejected'};
+const depositDecisions={approve:'approved',approvePartialDeposit:'approved',rejectDeposit:'rejected'};
 const transitions={
  process:['withdrawal','pending','processing'], broadcast:['withdrawal','processing','broadcasting'],
  approveWithdrawal:['withdrawal','pending','broadcasting'],
@@ -31,6 +31,7 @@ const messages=[
  ['manual hash already recorded','This transaction hash has already been used on this network.'],
  ['manual transfer required','The request needs a transaction ID to complete this decision.'],
  ['manual approval evidence required','The cashier must record valid transfer evidence before approving.'],
+ ['manual credit mismatch','Enter a valid deposit credit and adjustment reason.'],
  ['manual_payments.network, manual_payments.tx','This blockchain transfer is already recorded.'],
  ['manual transfer already recorded by vault','This transfer belongs to the existing Base vault.'],
  ['manual invalid transition','This request has already moved to another status.']
@@ -68,8 +69,8 @@ function verifyEvidence(body,row,now){
  const paidAt=integer(body.paidAt,1,now,'block timestamp');
  return {verification:'manual',network,token,address,crypto:row.crypto,confirmations,paidAt,success:true};
 }
-function depositDecision({id,status,updated,note,confirmations,transfer_index}){
- return json({id,status,updated,note,confirmations,transfer_index});
+function depositDecision({id,status,updated,note,confirmations,transfer_index,credit}){
+ return json({id,status,updated,note,confirmations,transfer_index,credit});
 }
 function transferIndex(row,value){
  const [,network,,token]=assets[row.asset];
@@ -93,6 +94,7 @@ export async function manualCashier(req,env,user,{price=spotPrice,clock=()=>Math
   const adminSupport=route.startsWith('admin/support/');
   const support=supportRoute.startsWith('support/')?supportTickets({read,all,run,user,admin,now}):null;
   const wallet=walletAccounts({read,all,run,user,now,separate:env.settings?.separatePrincipal!==false});
+  const activeAnnouncement=async()=>await read('SELECT id,message,published_at FROM site_announcement WHERE slot=1')||null;
   const rowFor=(request,userID)=>read(rowDetails+' WHERE p.id=? AND p.user_id=?',request,userID);
   const account=accountId=>read(`WITH ids AS (${accountIDs})
    SELECT ids.id, COALESCE(a.email,a.username) AS username, COALESCE(c.held,0) AS held, c.note, c.updated,
@@ -104,10 +106,12 @@ export async function manualCashier(req,env,user,{price=spotPrice,clock=()=>Math
    LEFT JOIN manual_account_controls c ON c.user_id=ids.id WHERE ids.id=?`,accountId);
 
   if(req.method==='GET'){
+   if(route==='announcement'||route==='admin/announcement')return json({announcement:await activeAnnouncement(),viewerId:user});
    if(supportRoute==='support/tickets')return json(await support.list(url.searchParams.get('offset'),adminSupport));
    if(supportRoute==='support/thread')return json(await support.thread(url.searchParams.get('id'),adminSupport));
    if(route==='profile')return json(await wallet.profile());
    if(route==='affiliate')return json(await wallet.affiliateDashboard());
+   if(route==='affiliate/referrals')return json(await wallet.directReferralPage(url.searchParams.get('offset')));
    if(route==='profile/history')return json(await wallet.history(url.searchParams.get('offset')));
    if(route==='invest')return json({...await wallet.access(),admin});
    if(route==='admin/payday-skips'){
@@ -214,6 +218,20 @@ export async function manualCashier(req,env,user,{price=spotPrice,clock=()=>Math
      ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN period=excluded.period THEN attempts+1 ELSE 1 END,period=excluded.period RETURNING attempts`,
     user+':'+route,Math.floor(now/60));
    check(limit.attempts<=12,'Too many requests. Try again in a minute.',429);
+  }
+  if(route==='admin/announcement'){
+   if(body.action==='publish'){
+    const message=typeof body.message==='string'?body.message.trim():'';
+    check(message.length>0&&message.length<=600&&!message.includes('\0'),'Enter an announcement of 1–600 characters.');
+    await run(`INSERT INTO site_announcement(slot,id,message,published_at,published_by) VALUES(1,?,?,?,?)
+     ON CONFLICT(slot) DO UPDATE SET id=excluded.id,message=excluded.message,
+     published_at=excluded.published_at,published_by=excluded.published_by`,id(),message,now,user);
+   }else if(body.action==='clear'){
+    check(typeof body.id==='string'&&identity.test(body.id),'Choose an announcement to remove.');
+    const changed=await run('DELETE FROM site_announcement WHERE slot=1 AND id=?',body.id);
+    check(changed.meta.changes===1||!await activeAnnouncement(),'A newer announcement is active. Reopen this section to see it.',409);
+   }else check(false,'Choose an announcement action.');
+   return json({announcement:await activeAnnouncement()});
   }
   if(route==='support/create')return json(await support.create(body));
   if(supportRoute==='support/reply')return json(await support.reply(body,adminSupport));
@@ -342,16 +360,33 @@ export async function manualCashier(req,env,user,{price=spotPrice,clock=()=>Math
     check(typeof body.id==='string'&&identity.test(body.id),'Enter a valid deposit ID.');
     const status=depositDecisions[action];
     const approved=status==='approved';
-    const evidence=approved?JSON.stringify({verification:'cashier',decision:'received'}):null;
-    const note=approved?'Cashier recorded the deposit received.':null;
-    // The saved network, hash, and amount drive the transition. Database
-    // triggers record the ledger credit and audit event in this same write.
-    await run(`UPDATE manual_payments SET status=?,updated=?,actor=?,credit=CASE WHEN ? THEN amount END,evidence=?,note=?
-     WHERE id=? AND kind='deposit' AND status='pending'`,status,now,user,Number(approved),evidence,note,body.id);
-    const saved=await read('SELECT id,kind,status,updated,note,confirmations,transfer_index FROM manual_payments WHERE id=?',body.id);
+    const partial=action==='approvePartialDeposit';
+    let adjustedCredit=null;
+    let note=approved?'Cashier recorded the deposit received.':null;
+    const evidence=approved?{verification:'cashier',decision:'received'}:null;
+    if(partial){
+     const amount=parseDecimal(body.credit,2,'USD credit');
+     check(amount>0n&&amount<=BigInt(Number.MAX_SAFE_INTEGER),'Enter a positive USD credit.');
+     adjustedCredit=Number(amount);
+     note=typeof body.reason==='string'?body.reason.trim():'';
+     check(note.length>0&&note.length<=1000,'Enter an adjustment reason of 1–1,000 characters.');
+     evidence.partial=true;
+     evidence.credited_cents=adjustedCredit;
+    }
+    // A single guarded update posts both the ledger credit and its audit event.
+    await run(`UPDATE manual_payments SET status=?,updated=?,actor=?,
+      credit=CASE WHEN ? THEN COALESCE(?,amount) END,evidence=?,note=?
+     WHERE id=? AND kind='deposit' AND status='pending' AND (? IS NULL OR ?<amount)`,
+     status,now,user,Number(approved),adjustedCredit,evidence&&JSON.stringify(evidence),note,body.id,adjustedCredit,adjustedCredit);
+    const saved=await read('SELECT id,kind,status,amount,credit,updated,note,confirmations,transfer_index FROM manual_payments WHERE id=?',body.id);
     check(saved,'Request not found.',404);
     check(saved.kind==='deposit','This action does not apply to the request.',409);
+    if(partial)check(adjustedCredit<saved.amount,'The credit must be lower than the requested deposit.');
     check(saved.status===status,'This request has already moved to another status.',409);
+    if(approved){
+     check(saved.credit===(partial?adjustedCredit:saved.amount)&&(!partial||saved.note===note),
+      'This deposit already has a different approval decision.',409);
+    }
     return depositDecision(saved);
    }
    const row=await read(rowDetails+' WHERE p.id=?',body.id);

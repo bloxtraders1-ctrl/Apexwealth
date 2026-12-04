@@ -179,22 +179,25 @@ export function mountUserActivity(content){
    ]),makeDetails([
     ['User ID',account.id],['Username',account.username],['Email',account.email],
     ['Cashier status',account.held?'On hold':'Active'],['Signup date',timestamp(account.created_at)],
+    ['Total direct referrals',data.referrals.total],['Funded direct referrals',data.referrals.funded],
     ['Referred by',account.referrer_id?accountButton(account.referrer_id,data.referrer?name(data.referrer):account.referrer_id):'—'],
     ['Completed Base withdrawals',tokenAmount(totals.base_withdrawals)+' USDC']
    ]));
   }
   if(view==='affiliates'){
-   target.replaceChildren(makeDetails([['Referral code',account.referral_code||'Available after the first funded investment']]),
+   target.replaceChildren(makeDetails([['Referral code',account.referral_code||'Available after the first funded investment'],
+    ['Total direct referrals',data.referrals.total],['Funded direct referrals',data.referrals.funded]]),
     table('Direct referrals',['Affiliate','Signup date','Funded status','Approved deposits','First funded investment','Commissions credited'],rows.map(row=>[
-     accountButton(row.id,name(row)),timestamp(row.created),status(row.status),cents(row.approved_deposits),measured(row.first_investment),cents(row.commissions)
+     accountButton(row.id,row.display_name||(row.username!==row.id&&row.username)||row.email||row.id),timestamp(row.created),status(row.status),cents(row.approved_deposits),measured(row.first_investment),cents(row.commissions)
     ])));
   }
   if(view==='deposits'){
    target.replaceChildren(summary([
     ['Approved total',cents(totals.approved_amount)],['Approved requests',totals.approved_count],
     ['Pending requests',totals.pending_count],['Rejected requests',totals.rejected_count]
-   ]),table('Deposit history',['Status','Wallet amount','Quoted crypto','Submitted','Transaction reference','Approved'],rows.map(row=>[
-    status(row.status),cents(row.amount),row.crypto+' '+assetName(row.asset)+' · '+row.network,when(row.created),row.tx||row.id,row.approved_at==null?'—':when(row.approved_at)
+   ]),table('Deposit history',['Status','Requested USD','Credited USD','Adjustment reason','Quoted crypto','Submitted','Transaction reference','Approved'],rows.map(row=>[
+    status(row.status),cents(row.amount),measured(row.credit),row.adjustment_reason||'—',
+    row.crypto+' '+assetName(row.asset)+' · '+row.network,when(row.created),row.tx||row.id,row.approved_at==null?'—':when(row.approved_at)
    ])));
   }
   if(view==='investments'){

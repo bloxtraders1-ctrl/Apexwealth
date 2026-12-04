@@ -142,7 +142,8 @@ function makeCard(row){
  const state=legacy?statuses[row.status]||row.status:({active:'Active',matured:'Matured',credited:'Credited'}[row.status]||statusLabel(row.status));
  const title=element('h3',label+(row.plan?' · Plan '+row.plan:''));
  const summary=element('div',null,'profile-entry-summary');
- summary.append(title,element('p',state,'secondary'),element('strong',cents(row.amount)));
+ const adjusted=row.kind==='deposit'&&row.status==='approved'&&row.credit!=null&&row.credit<row.amount;
+ summary.append(title,element('p',state,'secondary'),element('strong',cents(adjusted?row.credit:row.amount)));
  const details=element('details');
  details.append(element('summary',row.timeline?'Request timeline and details':'Details'));
  const timeline=requestTimeline(row);
@@ -150,14 +151,15 @@ function makeCard(row){
  details.append(makeDetails([
   ['Date',when(row.created)],['Reference',row.id],
   ...(row.network?[['Coin and network',option?assetLabel(option):'USDC · '+row.network]]:[]),
-  ...(row.crypto?[['Crypto amount',row.crypto+' '+(option?.symbol||'')]]:[]),
+  ...(row.crypto?[[adjusted?'Quoted crypto':'Crypto amount',row.crypto+' '+(option?.symbol||'')]]:[]),
   ...(row.fee?[['Fee',cents(row.fee)]]:[]),
   ...(row.rate?[[row.rate_source+' rate',row.rate+' USD / '+(option?.symbol||'')]]:[]),
   ...(row.address?[['Receiving address',element('code',row.address)]]:[]),
   ...(row.tx?[['Transaction',legacy?explorer(row.tx):transactionLink(option,row.tx)]]:[]),
   ...(row.confirmations!=null?[['Confirmations',row.confirmations]]:[]),
   ...(row.updated?[['Updated',when(row.updated)]]:[]),
-  ...(row.note?[['Review note',row.note]]:[])
+  ...(adjusted?[['Requested USD',cents(row.amount)],['Credited USD',cents(row.credit)],['Adjustment reason',row.note]]:
+   row.note?[['Review note',row.note]]:[])
  ]));
  card.append(summary,details);
  if(row.kind==='withdrawal'&&row.status==='pending'){

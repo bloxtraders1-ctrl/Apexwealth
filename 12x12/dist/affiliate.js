@@ -124,6 +124,35 @@ function showMetrics(data){
  });
 }
 
+function showDirectReferrals(data){
+ const list=$('affiliate-referrals-list'),more=$('affiliate-referrals-more'),status=$('affiliate-referrals-status');
+ $('affiliate-referral-total').textContent=data.totalReferrals;
+ $('affiliate-referrals-empty').hidden=data.totalReferrals>0;
+ list.hidden=data.totalReferrals===0;
+ let next;
+ const append=page=>{
+  for(const referral of page.rows){
+   const row=element('li');
+   row.append(element('span',referral.username||'12x12 member'),
+    element('span',referral.funded?'Funded':'Not funded','secondary'));
+   list.append(row);
+  }
+  next=page.next;
+  more.hidden=next===null;
+ };
+ append(data.directReferrals);
+ more.onclick=async()=>{
+  more.disabled=true;
+  status.hidden=true;
+  try{
+   const page=await cashier('affiliate/referrals?offset='+next);
+   append(page);
+   status.textContent=page.rows.length+' more referrals shown.';
+  }catch(error){status.textContent=error.message;}
+  finally{status.hidden=false;more.disabled=false;}
+ };
+}
+
 async function load(){
  const message=$('affiliate-message');
  const {signedIn}=await api('status');
@@ -134,6 +163,7 @@ async function load(){
  }
  const data=await cashier('affiliate');
  showInvite(data.referralId);
+ showDirectReferrals(data);
  showProgress(data.funded);
  showChart(data.days,30);
  const ranges=$('affiliate-ranges').querySelectorAll('button');
